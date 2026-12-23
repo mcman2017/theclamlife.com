@@ -321,6 +321,8 @@ tfoot td,tfoot th{border-top:1px solid var(--border-2);border-bottom:0;font-weig
 .dg{display:block;width:100%;height:auto;margin:1.2em 0}
 .dg-scroll{overflow-x:auto}
 .dg-scroll .dg{min-width:640px}
+/* below the drawing's minimum width it scrolls sideways; say so, since a cut-off box is easy to miss */
+@media (max-width:700px){.dg-scroll::after{content:"Scroll sideways to see the whole drawing.";display:block;position:sticky;left:0;margin:-.5em 0 1.2em;font:500 .74rem var(--mono);color:var(--text-2)}}
 .dg text{font:500 13px var(--sans);fill:var(--text)}
 .dg .dg-small{font:500 11.5px var(--mono);fill:var(--text-2)}
 .dg .dg-head{font:650 14px var(--sans)}
