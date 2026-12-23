@@ -1,0 +1,198 @@
+<!--
+title: {{t:name}} · {{t:identity}}
+description: {{v:years_total}} years running large enterprise distributed systems: trading platforms at Fidessa and Tradeweb, then hybrid cloud at IBM and Kyndryl across on-prem data centers, AWS, Azure and Google Cloud.
+path: /
+order: 0
+-->
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-text">
+      <p class="eyebrow">{{t:name}} · New York City</p>
+      <h1>{{t:identity}}.</h1>
+      <p class="lede">I have {{f:years_total}} years running large enterprise distributed systems where downtime costs money. {{Fw:years_wall_street}} were on Wall Street, keeping trading platforms and client FIX connectivity up at Fidessa and Tradeweb. Since {{dy:2019}} the work has been hybrid cloud at IBM and Kyndryl: OpenShift, OpenStack and automation across on-prem data centers, AWS, Azure and Google Cloud.</p>
+      <p class="hook">I prove a technology on my own platform before I deploy it in the enterprise. In {{dm:2025-01}} I founded {{t:company}}, an AI-native company, around that platform. It has been hybrid cloud from the start: a distributed Kubernetes cluster on-prem through {{dy:2026}}, joined to AWS, Azure and Google Cloud.</p>
+      <p class="cta">
+        <a class="btn primary" href="/experience/">Experience</a>
+        <a class="btn" href="/hybrid-cloud/">Hybrid cloud</a>
+        <a class="btn" href="/resume/">Resume</a>
+      </p>
+    </div>
+    {{>hero-figure}}
+  </div>
+</section>
+
+<section class="band tight" aria-label="In numbers">
+  <div class="wrap">
+    <ul class="kpis">
+      <li><p class="k-value">{{f:years_wall_street}} <small>years</small></p><p class="k-sub">on Wall Street: trading platforms and client FIX connectivity at Fidessa and Tradeweb</p></li>
+      <li><p class="k-value">{{f:years_enterprise}} <small>years</small></p><p class="k-sub">of hybrid cloud at IBM and Kyndryl, for financial-services, healthcare and government clients</p></li>
+      <li><p class="k-value">{{f:servers}} <small>servers</small></p><p class="k-sub">under firmware automation I built at Kyndryl, in {{f:openstack_clusters}} OpenStack clusters and {{fw:data_centers}} data centers</p></li>
+      <li><p class="k-value"><small>about</small> {{f:ocp_hours_after}} <small>hour</small></p><p class="k-sub">to deliver an OpenShift cluster with automation I built. The process it replaced took {{fw:ocp_months_before}} months or more</p></li>
+      <li><p class="k-value">{{f:fix_uptime_before}} <small>to</small> {{f:fix_uptime_after}}</p><p class="k-sub">client FIX connection uptime at Tradeweb, with the monitor I built telling clients when their connection was down</p></li>
+      <li><p class="k-value">{{f:certs_2026}} <small>certifications</small></p><p class="k-sub">earned in {{dy:2026}}: {{fw:certs_aws_2026}} from AWS and {{fw:certs_google_2026}} from Google Cloud</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="experience">
+  <div class="wrap">
+    <h2>{{Fw:years_wall_street}} years on Wall Street, then {{fw:years_enterprise}} of hybrid cloud for regulated enterprises</h2>
+    <div class="career-wrap">
+{{timeline}}
+    </div>
+    <p class="band-lede">These are problems I was handed, and what I built. Each one opens the full account: the problem, what I built, the result and the stack.</p>
+    <ul class="cards wide">
+      <li><a class="card" href="/experience/#firmware">
+        <p class="card-kicker">Kyndryl</p>
+        <h3>Firmware across {{f:servers}} servers</h3>
+        <p>Ansible driving Dell iDRAC across {{f:openstack_clusters}} OpenStack clusters in {{fw:data_centers}} data centers, validated against OpenStack 16, 17 and 18 in production.</p>
+        <p class="card-meta">Ansible · Dell iDRAC · Red Hat OpenStack</p>
+      </a></li>
+      <li><a class="card" href="/experience/#openshift">
+        <p class="card-kicker">Kyndryl</p>
+        <h3>An OpenShift cluster in about an hour</h3>
+        <p>Cluster creation automated end to end, on the way to click-to-order. The process it replaced took {{fw:ocp_months_before}} months or more.</p>
+        <p class="card-meta">Ansible · Terraform · OpenShift · VMware</p>
+      </a></li>
+      <li><a class="card" href="/experience/#sev-1">
+        <p class="card-kicker">Kyndryl</p>
+        <h3>The Sev-1 bridge</h3>
+        <p>A storage failure took a production OpenStack cloud read-only. I led the bridge, found the fault in Ceph and restored service.</p>
+        <p class="card-meta">Red Hat OpenStack · Ceph</p>
+      </a></li>
+      <li><a class="card" href="/experience/#regulated">
+        <p class="card-kicker">IBM</p>
+        <h3>OpenShift where the internet does not reach</h3>
+        <p>Self-managed OpenShift on Azure Government, built by pipelines I wrote, and Red Hat Enterprise Linux patched in air-gapped data centers.</p>
+        <p class="card-meta">Red Hat Enterprise Linux · OpenShift · Azure Government</p>
+      </a></li>
+      <li><a class="card" href="/experience/#spiderweb">
+        <p class="card-kicker">Tradeweb</p>
+        <h3>FIX uptime from {{f:fix_uptime_before}} to {{f:fix_uptime_after}}</h3>
+        <p>Spiderweb, a monitor I designed and wrote in Node.js and React. It emailed a client when their FIX connection went down.</p>
+        <p class="card-meta">Node.js · React · Oracle · FIX</p>
+      </a></li>
+      <li><a class="card" href="/experience/#fidessa">
+        <p class="card-kicker">Fidessa</p>
+        <h3>Live trading for {{f:hosted_firms}} firms</h3>
+        <p>{{Fw:years_fidessa}} years keeping hosted trading platforms up on Unix: critical-response teams in outages, trading floors on IPO days, and monitoring I wrote in Perl.</p>
+        <p class="card-meta">Unix · Tcl · Perl · FIX</p>
+      </a></li>
+    </ul>
+    <p class="more"><a href="/experience/">All of it, role by role</a></p>
+  </div>
+</section>
+
+<section class="band" id="where">
+  <div class="wrap">
+    <h2>Hybrid cloud, from the start</h2>
+    <p class="band-lede">Where I have run production systems, and in which environments. The trading platforms ran in the firms&rsquo; own data centers. Axoni ran on AWS and nothing else. Everything since has been both at once: for clients at IBM and Kyndryl, and on my own platform at Blue Sail.</p>
+    <div class="tbl-wrap envs">
+      <table>
+        <thead><tr><th>Where</th><th>What I ran</th><th class="env">On-prem</th><th class="env">AWS</th><th class="env">Azure</th><th class="env">Google Cloud</th><th class="env">IBM mainframe</th></tr></thead>
+        <tbody>
+          <tr><th>Fidessa<small>{{dy:2007}} to {{dy:2015}}</small></th><td>Hosted trading platforms for {{f:hosted_firms}} client firms, and their FIX connections to the exchanges</td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td></tr>
+          <tr><th>Tradeweb<small>{{dy:2015}} to {{dy:2019}}</small></th><td>Electronic markets: client FIX connectivity, its monitoring and its security</td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td></tr>
+          <tr><th>Axoni<small>{{dy:2019}}</small></th><td>A trade-clearing ledger at an early-stage company: VPC environments built with Terraform</td><td class="env"><span class="vh">No</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td><td class="env"><span class="vh">No</span></td></tr>
+          <tr><th>IBM and Kyndryl<small>{{dy:2019}} to now</small></th><td>OpenShift, OpenStack and automation for regulated clients, some of them air-gapped</td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td></tr>
+          <tr><th>{{t:company}}<small>{{dy:2025}} to now</small></th><td>A distributed Kubernetes cluster with GPU inference on-prem through {{dy:2026}}, joined to the public clouds</td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="mark" aria-hidden="true"></span><span class="vh">Yes</span></td><td class="env"><span class="vh">No</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="band-lede">At Blue Sail each cloud had a job: Cloudflare ran the edge, Google Cloud held the off-site backups, and AWS held a pilot-light disaster-recovery site whose failover and failback I demonstrated live. <a href="/hybrid-cloud/">How the pieces joined up</a></p>
+  </div>
+</section>
+
+<section class="band" id="proved">
+  <div class="wrap">
+    <h2>Proved first, then deployed</h2>
+    <p class="band-lede">I learn a technology by running it myself, where the outage is mine to fix. Then I take it to the enterprise. Each row is something I ran on my own platform, and the enterprise work it fed.</p>
+{{>proved-first}}
+  </div>
+</section>
+
+<section class="band" id="work">
+  <div class="wrap">
+    <h2>Where I prove it: Blue Sail Technologies</h2>
+    <p class="band-lede">The AI-native company I founded in {{dm:2025-01}} and run alongside my role at Kyndryl. Each of these is written the way I would write it for a client: what it was for, how it was built, and where it failed.</p>
+    <ul class="cards">
+      <li><a class="card feature" href="/hybrid-cloud/">
+        <p class="card-kicker">Case study</p>
+        <h3>Hybrid cloud</h3>
+        <p>On-prem joined to AWS, Azure, Google Cloud and Cloudflare, and a pilot-light disaster-recovery site on AWS: failover and failback on a live hostname, with the model still served on-prem.</p>
+        <p class="card-meta">DR site demonstrated live, {{dm:2026-09}}</p>
+      </a></li>
+      <li><a class="card" href="/platform/">
+        <p class="card-kicker">Case study</p>
+        <h3>The platform</h3>
+        <p>A distributed Kubernetes cluster with Ceph storage, Vault and GitOps. Run like production, with every outage written up.</p>
+        <p class="card-meta">{{f:infra_commits}} commits in the main repository</p>
+      </a></li>
+      <li><a class="card" href="/ai-serving/">
+        <p class="card-kicker">Case study</p>
+        <h3>AI serving</h3>
+        <p>One GPU node, {{f:gateway_tenants}} tenants calling it, and the {{f:reloads_per_day}} model reloads a day that ended in an outage and a gateway.</p>
+        <p class="card-meta">Gateway, guard proxy, local models</p>
+      </a></li>
+      <li><a class="card" href="/operators/">
+        <p class="card-kicker">Case study</p>
+        <h3>Operators</h3>
+        <p>A Kubernetes operator that grades a cluster&rsquo;s cryptography, written in {{fw:qr_days}} days with AI coding agents working to my plan, my review and written rules.</p>
+        <p class="card-meta">quantum-ready, and what came before it</p>
+      </a></li>
+    </ul>
+
+    <h3 class="sub" id="public-code">Code you can read today</h3>
+    <p class="band-lede">The repositories behind those case studies are private. These are public: both were hackathon entries, and both keep their evaluation and their failures in the README.</p>
+    <div class="cols">
+      <div>
+        <h4><a href="{{t:eddie_repo}}" rel="noopener">Eddie</a></h4>
+        <p>Turns a machine-checked proof too large to read into prose a person can read. The part I would show a platform team is the spend governor: every model call reserved its worst-case cost in a ledger before it was sent, under a hard cap. It made {{f:eddie_calls}} calls for {{f:eddie_spend}} against a limit of {{f:eddie_limit}}, and the repository holds a telemetry row for each one.</p>
+      </div>
+      <div>
+        <h4><a href="{{t:murray_repo}}" rel="noopener">Murray</a></h4>
+        <p>One agent built from several models, scored against the better single model on {{f:murray_cases}} cases it had not seen: {{f:murray_wins}} wins, {{f:murray_losses}} losses and {{f:murray_ties}} ties. The README says where it still fails, and that the judge was a model and not a person.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>How I work</h2>
+    <div class="cols four">
+      <div>
+        <h3>Resilience is designed, then tested</h3>
+        <p>A recovery plan that has not been run is a hope. I have failed a live site over to AWS and back, restored a secrets platform in a clean room, and seen a cluster recover from a power loss in {{f:recovery_minutes}} minutes with nobody touching it. <a href="/hybrid-cloud/#dr">The DR site</a></p>
+      </div>
+      <div>
+        <h3>Build it, run it, write down what broke</h3>
+        <p>I ran Blue Sail&rsquo;s cluster the way I run a client&rsquo;s, which means it had outages, and each one has a written review. The one I am least proud of: certificate renewal failed silently for {{f:cert_renewal_days}} days before I noticed. <a href="/platform/#broke">What broke</a></p>
+      </div>
+      <div>
+        <h3>If it is not in Git, it does not exist</h3>
+        <p>The server behind this page holds nothing that is not in a repository. It is built to be terminated: a replacement configures itself from Git, with nobody at a keyboard. <a href="/how-this-site-runs/#rebuild">How it rebuilds</a></p>
+      </div>
+      <div>
+        <h3>AI agents work for me, under written rules</h3>
+        <p>I plan, review and decide; the agents write most of the code. They work read-only by default, under rules I wrote, and every change to a running system waits for my approval. <a href="/operators/#rules">The rules</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="certs">
+  <div class="wrap">
+    <h2>Certifications</h2>
+    <ul class="cert-list">
+{{certs}}
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="contact">
+  <div class="wrap">
+    <h2>Contact</h2>
+    <p class="band-lede">The fastest way to reach me is <a href="{{t:linkedin}}" rel="me noopener">LinkedIn</a>. The code is on <a href="{{t:github}}" rel="me noopener">GitHub</a>: {{f:commits}} commits across {{f:repos}} repositories, most of them private. The <a href="/resume/">resume</a> is here.</p>
+  </div>
+</section>

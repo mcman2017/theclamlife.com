@@ -1,0 +1,70 @@
+<figure class="story" data-scene="bluesail">
+  <svg class="story-svg" viewBox="0 0 560 236" role="img" aria-labelledby="story-title story-desc">
+    <title id="story-title">Where the systems ran</title>
+    <desc id="story-desc">On-prem data centers on the left; AWS, Azure and Google Cloud on the right. On Wall Street the systems ran on-prem. At Axoni they ran on AWS. At IBM and Kyndryl, and at Blue Sail, they run on both sides at once, joined together.</desc>
+
+    <text class="fig-label cap cap-ws" x="14" y="20">Wall Street</text>
+    <text class="fig-label cap cap-ax" x="14" y="20">Axoni</text>
+    <text class="fig-label cap cap-ent" x="14" y="20">IBM and Kyndryl</text>
+    <text class="fig-label cap cap-bs" x="14" y="20">Blue Sail Technologies</text>
+
+    <g class="zone onprem">
+      <rect class="chassis" x="12" y="32" width="206" height="192" rx="14"/>
+      <text class="fig-label" x="26" y="54">On-prem</text>
+      <rect class="rack" x="26" y="66" width="50" height="124" rx="7"/>
+      <rect class="unit" x="33" y="75" width="36" height="20" rx="3"/><circle class="led b3" cx="61" cy="85" r="2.8"/>
+      <rect class="unit" x="33" y="103" width="36" height="20" rx="3"/><circle class="led b1" cx="61" cy="113" r="2.8"/>
+      <rect class="unit" x="33" y="131" width="36" height="20" rx="3"/><circle class="led b4" cx="61" cy="141" r="2.8"/>
+      <rect class="unit" x="33" y="159" width="36" height="20" rx="3"/><circle class="led b2" cx="61" cy="169" r="2.8"/>
+      <rect class="rack" x="90" y="66" width="50" height="124" rx="7"/>
+      <rect class="unit" x="97" y="75" width="36" height="20" rx="3"/><circle class="led b0" cx="125" cy="85" r="2.8"/>
+      <rect class="unit" x="97" y="103" width="36" height="20" rx="3"/><circle class="led b3" cx="125" cy="113" r="2.8"/>
+      <rect class="unit" x="97" y="131" width="36" height="20" rx="3"/><circle class="led b1" cx="125" cy="141" r="2.8"/>
+      <rect class="unit" x="97" y="159" width="36" height="20" rx="3"/><circle class="led b4" cx="125" cy="169" r="2.8"/>
+      <rect class="rack" x="154" y="66" width="50" height="124" rx="7"/>
+      <rect class="unit" x="161" y="75" width="36" height="20" rx="3"/><circle class="led b2" cx="189" cy="85" r="2.8"/>
+      <rect class="unit" x="161" y="103" width="36" height="20" rx="3"/><circle class="led b0" cx="189" cy="113" r="2.8"/>
+      <rect class="unit" x="161" y="131" width="36" height="20" rx="3"/><circle class="led b3" cx="189" cy="141" r="2.8"/>
+      <rect class="unit" x="161" y="159" width="36" height="20" rx="3"/><circle class="led b1" cx="189" cy="169" r="2.8"/>
+      <text class="fig-note mid note note-ws" x="115" y="211">trading platforms</text>
+      <text class="fig-note mid note note-ent" x="115" y="211">client data centers</text>
+      <text class="fig-note mid note note-bs" x="115" y="211">a distributed cluster</text>
+    </g>
+
+    <path class="link l-aws" d="M218 128H281V60H344"/>
+    <path class="link l-az" d="M218 128H344"/>
+    <path class="link l-gc" d="M218 128H281V196H344"/>
+    <text class="fig-note mid dr-label" x="312" y="50">failover</text>
+    <text class="fig-note mid dr-label" x="312" y="77">failback</text>
+
+    <g class="zone cloud c-aws">
+      <rect class="region" x="344" y="32" width="204" height="56" rx="12"/>
+      <text class="fig-label" x="358" y="65">AWS</text>
+      <rect class="inst" x="474" y="48" width="16" height="24" rx="3"/><circle class="led b3" cx="482" cy="56" r="2.8"/>
+      <rect class="inst" x="498" y="48" width="16" height="24" rx="3"/><circle class="led b0" cx="506" cy="56" r="2.8"/>
+      <rect class="inst" x="522" y="48" width="16" height="24" rx="3"/><circle class="led b2" cx="530" cy="56" r="2.8"/>
+    </g>
+    <g class="zone cloud c-az">
+      <rect class="region" x="344" y="100" width="204" height="56" rx="12"/>
+      <text class="fig-label" x="358" y="133">Azure</text>
+      <rect class="inst" x="474" y="116" width="16" height="24" rx="3"/><circle class="led b4" cx="482" cy="124" r="2.8"/>
+      <rect class="inst" x="498" y="116" width="16" height="24" rx="3"/><circle class="led b1" cx="506" cy="124" r="2.8"/>
+      <rect class="inst" x="522" y="116" width="16" height="24" rx="3"/><circle class="led b3" cx="530" cy="124" r="2.8"/>
+    </g>
+    <g class="zone cloud c-gc">
+      <rect class="region" x="344" y="168" width="204" height="56" rx="12"/>
+      <text class="fig-label" x="358" y="201">Google Cloud</text>
+      <rect class="inst" x="474" y="184" width="16" height="24" rx="3"/><circle class="led b0" cx="482" cy="192" r="2.8"/>
+      <rect class="inst" x="498" y="184" width="16" height="24" rx="3"/><circle class="led b2" cx="506" cy="192" r="2.8"/>
+      <rect class="inst" x="522" y="184" width="16" height="24" rx="3"/><circle class="led b4" cx="530" cy="192" r="2.8"/>
+    </g>
+  </svg>
+  <figcaption>
+    <ol class="scenes">
+      <li data-scene="wall-street"><span class="when">{{dy:2007}} to {{dy:2019}}</span><span class="what"><b>Wall Street.</b> Trading platforms and client FIX connectivity at Fidessa and Tradeweb, on Unix and Linux in the firms&rsquo; own data centers.</span></li>
+      <li data-scene="axoni"><span class="when">{{dy:2019}}</span><span class="what"><b>Axoni.</b> AWS and nothing else, at an early-stage company: VPC environments built with Terraform.</span></li>
+      <li data-scene="enterprise"><span class="when">{{dy:2019}} on</span><span class="what"><b>IBM and Kyndryl.</b> Hybrid cloud for regulated clients: OpenShift, OpenStack and automation across data centers, AWS, Azure and Google Cloud.</span></li>
+      <li data-scene="bluesail"><span class="when">{{dy:2025}} on</span><span class="what"><b>Blue Sail.</b> My own platform, hybrid from the start: a distributed Kubernetes cluster on-prem through {{dy:2026}}, joined to AWS, Azure and Google Cloud, with a disaster-recovery site on AWS.</span></li>
+    </ol>
+  </figcaption>
+</figure>

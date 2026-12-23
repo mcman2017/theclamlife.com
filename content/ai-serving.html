@@ -1,0 +1,167 @@
+<!--
+title: AI serving · {{t:name}}
+description: How {{v:reloads_per_day}} model reloads a day ended in an out-of-memory failure on one GPU node, and the priority-lane gateway and guardrails built in response.
+path: /ai-serving/
+nav: AI serving
+order: 4
+-->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Case study · AI serving</p>
+    <h1>One GPU, {{fw:gateway_tenants}} tenants.</h1>
+    <p class="lede">Everything on Blue Sail&rsquo;s platform that used a language model shared one GPU node, the way tenants on any enterprise platform share a scarce resource. On {{d:2026-09-08}} that arrangement failed, and the failure was in my design, not in the hardware. The gateway I built that week is the piece I would bring to any team that serves models to more than one caller.</p>
+    <p class="doc-meta">In production {{dm:2026-09}} to {{dm:2026-12}} · llm-gateway and the ask-amac guardrails · private repositories, shown on request</p>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap doc-grid">
+    <div class="prose">
+
+      <h2 id="incident">The incident</h2>
+      <ol class="tl">
+        <li><span class="tl-when">From {{ds:2026-08-17}}</span>
+          <p>Warning signs begin to appear in the GPU node&rsquo;s logs. {{f:precursors}} are logged before the outage. No alert was looking for them.</p></li>
+        <li class="bad"><span class="tl-when"><time datetime="2026-09-08T22:18">8 September, 22:18</time></span>
+          <p>The model runtime admits one runner more than the node can hold. It had sized the runner at {{f:runner_gib}} GiB from a wrong reading of free memory: the node reported {{f:mem_available_gib}} GiB available while {{f:mem_free_gib}} GiB was free, and none of it in a block large enough for the GPU. The runner dies with an out-of-memory error. Callers get a <code>500</code>, and nothing retries.</p></li>
+        <li class="bad"><span class="tl-when">That night</span>
+          <p>The answers that do arrive take between one and {{f:slow_answer_minutes}} minutes.</p></li>
+        <li><span class="tl-when">{{ds:2026-09-09}}</span>
+          <p>The first version of the gateway is committed the next afternoon. A fix to it follows the same day.</p></li>
+        <li><span class="tl-when">{{ds:2026-09-10}}, morning</span>
+          <p>The back door is closed. The model server now listens only on the node itself, behind a local proxy that refuses any request without the gateway&rsquo;s own header.</p></li>
+        <li class="good"><span class="tl-when">{{ds:2026-09-10}}, midday</span>
+          <p>The model and its runtime are both replaced, through the gateway&rsquo;s maintenance lane. Public callers see {{f:cutover_busy}} of clean busy answers and no hard outage. {{f:cutover_checks}} checks pass during the window, and {{f:cutover_smoke}} public smoke checks pass after it.</p></li>
+      </ol>
+
+      <h3>The cause</h3>
+      <p>The crash was the last step, not the cause. Before the incident the node was reloading models {{f:reloads_per_day}} times a day. Every caller sent its own context size and keep-alive for the same model, so the runtime kept starting new runners for it. On the night of the incident it admitted one more than the memory could hold.</p>
+      <p>Two things made it worse, and both were mine. The node was not dedicated to serving: other work on it was holding {{f:desktop_gib}} GiB at the time. And nothing stood between the callers and the model server: any script on the network could ask for any model with any settings.</p>
+
+      <h2 id="design">The design</h2>
+      <p>I could have fixed the callers. There were {{f:gateway_tenants}} of them by the end, many of them scripts, and the next one would have made the same mistake. So I fixed it in one place: a small reverse proxy that became the only path to the GPU.</p>
+
+      <div class="dg-scroll wide">
+        <svg class="dg" viewBox="0 0 760 280" role="img" aria-labelledby="gw-title gw-desc" data-source="diagram">
+          <title id="gw-title">How a request reaches the GPU</title>
+          <desc id="gw-desc">Callers in a private, an internal and a public lane all reach the GPU node through one gateway. The gateway decides the lane from the caller&rsquo;s token, refuses early when busy, rewrites model options, queues briefly, retries a failed load once and relays the answer. Public callers receive a busy answer with a retry time when the private lane is active.</desc>
+          <defs>
+            <marker id="gw-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow" d="M0 0L8 4L0 8z"/></marker>
+            <marker id="gw-arr-live" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow live" d="M0 0L8 4L0 8z"/></marker>
+          </defs>
+
+          <rect class="dg-box" x="16" y="30" width="176" height="52" rx="10"/>
+          <text class="dg-head" x="32" y="52">Private lane</text>
+          <text class="dg-small" x="32" y="69">interactive work</text>
+          <rect class="dg-box" x="16" y="104" width="176" height="52" rx="10"/>
+          <text class="dg-head" x="32" y="126">Internal lane</text>
+          <text class="dg-small" x="32" y="143">batch, back office</text>
+          <rect class="dg-box" x="16" y="178" width="176" height="52" rx="10"/>
+          <text class="dg-head" x="32" y="200">Public lane</text>
+          <text class="dg-small" x="32" y="217">public sites</text>
+
+          <path class="dg-line live" d="M192 56H256" marker-end="url(#gw-arr-live)"/>
+          <path class="dg-line" d="M192 130H256" marker-end="url(#gw-arr)"/>
+          <path class="dg-line" d="M192 194H256" marker-end="url(#gw-arr)"/>
+          <path class="dg-line dash" d="M260 216H197" marker-end="url(#gw-arr)"/>
+          <text class="dg-small mid" x="226" y="252">busy, with a retry time</text>
+
+          <rect class="dg-box hot" x="260" y="30" width="232" height="200" rx="10"/>
+          <text class="dg-head" x="276" y="54">llm-gateway</text>
+          <text class="dg-small" x="276" y="80">1 token decides the lane</text>
+          <text class="dg-small" x="276" y="104">2 refuse early when busy</text>
+          <text class="dg-small" x="276" y="128">3 rewrite model options</text>
+          <text class="dg-small" x="276" y="152">4 a slot or a short queue</text>
+          <text class="dg-small" x="276" y="176">5 retry a failed load once</text>
+          <text class="dg-small" x="276" y="200">6 relay the answer</text>
+
+          <rect class="dg-zone" x="552" y="16" width="192" height="228" rx="14"/>
+          <text class="dg-zone-label" x="566" y="37">GPU node</text>
+          <rect class="dg-box" x="564" y="50" width="168" height="56" rx="10"/>
+          <text class="dg-head" x="580" y="72">Local proxy</text>
+          <text class="dg-small" x="580" y="90">gateway header only</text>
+          <rect class="dg-box" x="564" y="146" width="168" height="86" rx="10"/>
+          <text class="dg-head" x="580" y="168">Model server</text>
+          <text class="dg-small" x="580" y="186">one warm chat model</text>
+          <text class="dg-small" x="580" y="202">safety classifier</text>
+          <text class="dg-small" x="580" y="218">embeddings</text>
+          <path class="dg-line" d="M492 78H560" marker-end="url(#gw-arr)"/>
+          <path class="dg-line" d="M648 106V142" marker-end="url(#gw-arr)"/>
+        </svg>
+      </div>
+
+      <h3>The decisions</h3>
+      <ul>
+        <li><strong>The token decides the lane.</strong> There are {{fw:gateway_lanes}}: private, internal and public. A caller cannot choose its own.</li>
+        <li><strong>Callers do not choose model settings.</strong> The gateway removes the context size, the keep-alive and the other options that caused the incident, and sets its own, so every caller asks for the same runner. A counter records which caller still sends what.</li>
+        <li><strong>Exactly one chat model is allowed at a time.</strong> A request for any other model is refused before it reaches the GPU. Changing the model is an operator&rsquo;s decision, made in one file.</li>
+        <li><strong>Busy is an answer, not an error.</strong> A refusal is a <code>503</code> with a <code>Retry-After</code> header and a reason, and never a <code>429</code>: client libraries retry a <code>429</code> in a tight loop, and they honor a retry time. Refusals are decided before the request body is read, in under {{f:refusal_ms}} milliseconds.</li>
+        <li><strong>Interactive work wins.</strong> A call on the private lane holds the GPU for a sliding window of {{f:private_window_s}} seconds. Public answers already running are allowed to finish, and they are capped at {{f:public_token_cap}} output tokens so that finishing takes about a minute. New public calls get the busy answer.</li>
+        <li><strong>One retry, for one kind of failure.</strong> A model that fails to load is retried once, through the same slot. That is the failure that had been returned to callers with no retry at all.</li>
+        <li><strong>One replica, on purpose.</strong> Lane state lives in memory, and two copies would disagree about whose turn it is. A restart is a short, planned blip.</li>
+        <li><strong>It keeps answering when the GPU does not.</strong> The gateway never runs on the GPU node, and its readiness does not depend on the GPU. A sick model server should produce clean busy answers, not a dead endpoint.</li>
+      </ul>
+
+      <h2 id="rollout">The roll-out</h2>
+      <p>The gateway went in as a shadow first, taking no traffic. Then I moved the callers across one at a time, closed the direct route on the GPU node, and switched on token enforcement only after anonymous traffic had been at zero for two days. By the end it carried {{f:gateway_alerts}} alerts and {{f:gateway_tests}} tests.</p>
+      <p>The roll-out found its own bugs. A trailing newline in a secret file made the HTTP client reject the gateway&rsquo;s header, which is why the second version came out the same afternoon as the first. And the model change exposed a trap: callers whose health checks ask for the model list are not covered by the busy contract. The better fix, answering that call from the gateway&rsquo;s own policy when the model server is down, is still open. It is the first thing I would build.</p>
+
+      <h2 id="limits">What it does not do</h2>
+      <ul>
+        <li><strong>No fairness between tenants in the same lane.</strong> An alert on a tenant that hogs the queue stands in for it. A token bucket for each tenant is the next feature.</li>
+        <li><strong>No continuous integration.</strong> The tests ran on my machine against a fake model server. Running in production through {{dm:2026-12}} was the real test, and that is not a substitute for a pipeline.</li>
+        <li><strong>A second backend that is only a stub.</strong> I should finish it or delete it.</li>
+        <li><strong>No measured after-figure.</strong> The reload rate went onto an alert. The repositories do not hold a count from after the change, so I do not quote one.</li>
+      </ul>
+
+      <h2 id="guard">Guardrails on a public assistant</h2>
+      <p>The public tenant with the most to lose was ask-amac.com, an assistant for visitors to New York that answered in the visitor&rsquo;s own language, on models I hosted. Anyone on the internet could type into it, so it had defences of its own in front of the gateway.</p>
+      <ul>
+        <li><strong>A guard proxy.</strong> It authenticates the application, enforces its own list of allowed models before any call goes upstream, clamps the length of an answer, and wraps the safety classifier, Llama Guard, behind one route. It has {{f:proxy_tests}} tests of its own.</li>
+        <li><strong>{{Fw:guard_policies}} written policies.</strong> Prompt injection, disclosure of infrastructure, disclosure of credentials, staying on topic, and injection through fetched web pages. They are plain files, deployed as configuration.</li>
+        <li><strong>Checks on the way in and on the way out.</strong> The policies scan the visitor&rsquo;s words and their English rendering. The classifier judges the question. The answer is scanned while it streams and audited when it is complete.</li>
+        <li><strong>Fetched web pages are treated as hostile.</strong> A snippet that matches an injection pattern is discarded before the model sees it, and the visitor&rsquo;s request goes ahead. The visitor did nothing wrong.</li>
+      </ul>
+
+      <h3>What the guardrails got wrong</h3>
+      <ul>
+        <li>The most common injection phrase of all got straight through an early pattern, because it used two qualifiers where the pattern allowed for one.</li>
+        <li>The attack tests load the deployed policy files, not a copy. Doing that found that one of the {{fw:guard_policies}} files had not been parsing at all. A check that only ever runs by hand quietly stops running.</li>
+        <li>The classifier flagged an ordinary question from a parent as unsafe when it was asked in Portuguese or Arabic. On {{ds:2026-09-20}} I stopped blocking on its verdict for the original language and decided on the English rendering instead. That trades one risk for another, and the trade is written down in the code.</li>
+        <li>Left at its default settings, the classifier alone took {{f:guard_resident_gb}} GB of memory. Sized too small, it would have cut its own instructions off the front of the prompt, and a classifier that returns nonsense fails open without telling anyone.</li>
+        <li>When the classifier cannot be reached, the assistant still answers, and the event is logged. That was a choice. The pattern scan does not depend on the model, and it does not fail open.</li>
+      </ul>
+
+      <h2 id="how">How it was built</h2>
+      <p>The gateway is {{f:gateway_lines}} lines of TypeScript, tests included, and its first version landed the afternoon after the incident. That pace is AI coding agents doing the typing. My part was the rest: I diagnosed the incident, chose the design and its busy contract, set the limits, reviewed and tested it, moved every caller across, and ran it in production through {{dm:2026-12}}.</p>
+      <p>I say which part was which because it matters. The same method, with stricter rules, produced <a href="/operators/">the operator</a>.</p>
+
+      <h2 id="enterprise">Why it matters beyond one GPU</h2>
+      <p>None of this is specific to language models. A scarce resource shared by many tenants needs admission control, an explicit contract for &ldquo;busy&rdquo; and a lane for maintenance, whether it is a GPU, a storage cluster or a trading gateway. I spent {{fw:years_wall_street}} years keeping client connections up on Wall Street, and the lesson was the same there: the callers will not coordinate, so the platform has to. This is the part of Blue Sail&rsquo;s work I would <a href="/experience/#proved">take to a platform team next</a>.</p>
+
+    </div>
+    <aside class="rail" aria-label="At a glance">
+      <h2>At a glance</h2>
+      <dl class="glance">
+        <div><dt>Incident</dt><dd>{{d:2026-09-08}}</dd></div>
+        <div><dt>Reloads a day, before</dt><dd>{{f:reloads_per_day}}</dd></div>
+        <div><dt>Tenants</dt><dd>{{f:gateway_tenants}}</dd></div>
+        <div><dt>Lanes</dt><dd>{{f:gateway_lanes}}</dd></div>
+        <div><dt>Busy answer</dt><dd><code>503</code>, never <code>429</code></dd></div>
+        <div><dt>Model cutover</dt><dd>{{f:cutover_busy}} busy</dd></div>
+        <div><dt>Gateway tests</dt><dd>{{f:gateway_tests}}</dd></div>
+        <div><dt>Assistant API tests</dt><dd>{{f:api_tests}}</dd></div>
+      </dl>
+      <h2>On this page</h2>
+      <ul class="toc">
+        <li><a href="#incident">The incident</a></li>
+        <li><a href="#design">The design</a></li>
+        <li><a href="#rollout">The roll-out</a></li>
+        <li><a href="#limits">What it does not do</a></li>
+        <li><a href="#guard">Guardrails</a></li>
+        <li><a href="#how">How it was built</a></li>
+        <li><a href="#enterprise">Beyond one GPU</a></li>
+      </ul>
+    </aside>
+  </div>
+</div>

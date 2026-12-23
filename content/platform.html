@@ -1,0 +1,243 @@
+<!--
+title: The platform · {{t:name}}
+description: The on-prem side of Blue Sail's hybrid platform: a distributed Kubernetes cluster with Ceph, Vault, Flux and a GPU node, run like production. What ran at each layer, where I run it for clients, and what broke.
+path: /platform/
+nav: Platform
+order: 3
+-->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Case study · The platform</p>
+    <h1>A distributed cluster, run like production.</h1>
+    <p class="lede">From {{dy:2024}} through {{dy:2026}} I built and ran the on-prem side of Blue Sail&rsquo;s hybrid platform: a distributed Kubernetes cluster with Ceph storage, a secrets platform, GitOps and an AI serving layer on top. It is where I prove a technology before I deploy it in the enterprise, so I ran it the way I run client platforms. That means it had outages, and every one of them is written down.</p>
+    <p class="doc-meta">On-prem, {{dy:2024}} to {{dm:2026-12}} · {{f:infra_commits}} commits and {{f:infra_prs_merged}} merged pull requests in the main repository · private repositories, shown on request</p>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap doc-grid">
+    <div class="prose">
+
+      <h2 id="layers">The stack, bottom to top</h2>
+      <p>Pick a layer. Each one says what ran, why I chose it, where I run the same technology for clients, and where it failed.</p>
+
+      <div class="layers">
+        <section class="layer" id="layer-hardware">
+          <p class="layer-kicker">Bare metal</p>
+          <h3>Hardware</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>ARM64 servers as the control plane and the workers, each with NVMe storage, and an NVIDIA GPU node with {{f:gpu_memory_gb}} GB of unified memory for model serving.</dd>
+            <dt>Why</dt>
+            <dd>Bare metal gives you the real failure modes of a distributed system: quorum, drains, slow disks, a node that does not come back. Those are the failures I handle for clients.</dd>
+            <dt class="ent">In the enterprise</dt>
+            <dd>At Kyndryl I automated firmware across {{f:servers}} Dell PowerEdge servers in {{fw:data_centers}} data centers. <a href="/experience/#firmware">The firmware program</a></dd>
+            <dt class="broke">What broke</dt>
+            <dd>The drives had no power-loss protection and the cluster had no battery backup, so every power loss was an unclean shutdown. In {{dm:2026-07}} I chose to fix cold start in software before adding hardware.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-kubernetes">
+          <p class="layer-kicker">kubeadm</p>
+          <h3>Kubernetes</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>Kubernetes <code>v1.36.1</code> from kubeadm, a highly available control plane with stacked etcd behind a virtual address, and Secrets encrypted at rest. Operating-system patches were automatic: one node at a time, and only while storage was healthy.</dd>
+            <dt>Why</dt>
+            <dd>kubeadm on bare metal hides nothing. Every certificate, lease and static pod is yours to understand, which is the point of running it yourself.</dd>
+            <dt class="ent">In the enterprise</dt>
+            <dd>Kubernetes and OpenShift platforms for clients at IBM and Kyndryl, up to an OpenShift cluster delivered in about {{fw:ocp_hours_after}} hour by automation I built. <a href="/experience/#openshift">Cluster creation, automated</a></dd>
+            <dt class="broke">What broke</dt>
+            <dd>etcd shared a drive with the operating system and with Ceph. Under disk latency the control plane missed its leader-election deadlines, and in {{dm:2026-10}} I had to relax the lease timings. The honest fix is a dedicated disk for etcd.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-network">
+          <p class="layer-kicker">Policy enforced</p>
+          <h3>Network</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>Flannel for pod networking, kube-router in firewall-only mode to enforce NetworkPolicy, MetalLB for load-balancer addresses and ingress-nginx at the edge. By December, {{f:netpols}} policies covered {{f:netpol_namespaces}} namespaces.</dd>
+            <dt>Why</dt>
+            <dd>Flannel does not enforce NetworkPolicy, so without the second component every policy would have been silently ignored. I tested the policies the way an attacker would: a target counted as blocked only if the connection was refused and the target was proven to be listening. The first run found {{fw:netpol_first_fails}} connections that should have been refused. The last made {{f:netpol_checks}} checks with none failing.</dd>
+            <dt class="ent">In the enterprise</dt>
+            <dd>At IBM I designed the load balancing, ingress and egress controls for production OpenShift applications serving a government client.</dd>
+            <dt class="broke">What broke</dt>
+            <dd>A load-balancer advertisement that pointed at a pool name that did not exist took services down in {{dm:2026-06}}. And the ingress controller I ended on had been archived upstream: its replacement sat parked for months after the migration broke certificate renewal.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-storage">
+          <p class="layer-kicker">Rook-Ceph</p>
+          <h3>Storage</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>Ceph, managed by the Rook operator: one OSD on each storage node, with block and file pools kept at {{fw:ceph_replicas}} replicas on separate hosts.</dd>
+            <dt>Why</dt>
+            <dd>Ceph is the storage under the OpenStack and Kubernetes platforms I work on for clients. Running it where every failed drive was mine to diagnose taught me what its health states really mean.</dd>
+            <dt class="ent">In the enterprise</dt>
+            <dd>Rook-Ceph for Kubernetes workloads at a Fortune 100 enterprise, and the Sev-1 bridge that brought a production OpenStack cloud back after a Ceph failure. <a href="/experience/#sev-1">The bridge</a></dd>
+            <dt class="broke">What broke</dt>
+            <dd>Each OSD was a partition on the node&rsquo;s only drive, next to the operating system. That is a design I would not repeat. Node reboots had to be gated on Ceph being clean, and I added drive-health alerts only in {{dm:2026-10}}.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-certificates">
+          <p class="layer-kicker">cert-manager</p>
+          <h3>Certificates</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>cert-manager issuing every public certificate automatically, installed from a repository kept off the cluster, so that reinstalling it never depended on the cluster itself.</dd>
+            <dt>Why</dt>
+            <dd>Certificates that renew themselves are the difference between a platform and a calendar reminder.</dd>
+            <dt class="ent">In the enterprise</dt>
+            <dd>At Kyndryl I automated TLS certificate rotation across a multi-cluster OpenShift fleet. At Tradeweb I led the program that moved client connections to SHA-256. <a href="/experience/#hardening">The program</a></dd>
+            <dt class="broke">What broke</dt>
+            <dd>Twice. A half-finished ingress migration pointed the renewal challenge at the wrong place, and every renewal failed for {{f:cert_renewal_days}} days before I caught it, with {{f:certs_near_expiry}} certificates inside two weeks of expiry. Then, in {{dm:2026-09}}, a bug in an old cert-manager version expired its own internal certificate and blocked renewals again. After the first I added an expiry check. After the second I set a version floor.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-secrets">
+          <p class="layer-kicker">Vault, Keycloak</p>
+          <h3>Secrets and identity</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>HashiCorp Vault as a {{fw:vault_nodes}}-node Raft cluster, unsealed with {{fw:vault_threshold}} of {{fw:vault_shares}} key shares, feeding Kubernetes through External Secrets. Keycloak for identity, with its credentials generated inside Vault. Both backed up, encrypted, off-site every {{fw:backup_hours}} hours.</dd>
+            <dt>Why</dt>
+            <dd>Sealed Secrets had worked, but its secrets could be read only by the cluster that sealed them. I wanted a recovery path that did not depend on that one cluster.</dd>
+            <dt class="broke">What was unfinished</dt>
+            <dd>The migration was at its first stage. {{Fw:vault_namespaces}} namespaces read from Vault, through {{f:external_secrets}} synced secrets, against {{f:sealed_files}} files still sealed the old way. Keycloak was built, backed up and tested, and no application had yet been moved to sign in through it.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-delivery">
+          <p class="layer-kicker">Flux</p>
+          <h3>Delivery</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>Flux, reconciling the secrets platform (in {{f:flux_units}} units) and {{fw:flux_app_namespaces}} application namespaces from Git. A deploy was a pull-request merge and nothing else: Flux accepted only a commit signed by GitHub&rsquo;s merge key, so a direct push to <code>main</code> could not reach the cluster.</dd>
+            <dt>Why</dt>
+            <dd>I wanted one answer to &ldquo;what changed?&rdquo; and I wanted drift reverted without me. Admission policies restrained Flux itself, and a gate stopped a rebuilt cluster from overwriting good backups with empty ones.</dd>
+            <dt class="ent">In the enterprise</dt>
+            <dd>At Kyndryl I built Argo CD compliance and drift detection for a multi-cluster, multi-data-center OpenShift fleet, replacing manual configuration audits.</dd>
+            <dt class="broke">What was unfinished</dt>
+            <dd>Everything outside those namespaces was still installed by hand from the repository. GitOps covered the newest part of the platform, and the oldest parts had the least protection.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-observability">
+          <p class="layer-kicker">Prometheus</p>
+          <h3>Observability</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>Prometheus and Alertmanager with {{f:alert_rules}} alert rules, runtime security and image scanning in the cluster, and an external dead-man&rsquo;s switch that noticed when the cluster stopped reporting.</dd>
+            <dt>Why</dt>
+            <dd>A platform without alerting teaches you nothing about operations. You only find out what you forgot when something pages you.</dd>
+            <dt class="ent">In the enterprise</dt>
+            <dd>At Tradeweb I ran and extended Prometheus, Grafana, Splunk and Elasticsearch across client connections, and built the monitor that took client FIX connection uptime from {{f:fix_uptime_before}} to {{f:fix_uptime_after}}. <a href="/experience/#spiderweb">Spiderweb</a></dd>
+            <dt class="broke">What broke</dt>
+            <dd>Until {{dm:2026-08}} Alertmanager was switched off and I had not noticed: {{f:alerts_unseen}} alerts were firing at nobody. I switched it on, and then the chat webhook it posted to was revoked and delivery failed silently for {{f:webhook_dead_days}} days. Alert delivery is now the first thing I monitor.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-backup">
+          <p class="layer-kicker">Off-site, encrypted</p>
+          <h3>Backup and recovery</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>Snapshots of Vault and dumps of the identity database were encrypted inside the cluster and written to Google Cloud Storage every {{fw:backup_hours}} hours, by an identity that could add a backup and could neither read nor delete one. Cluster state was snapshotted on the same schedule, to a Ceph volume and to the GPU node. Everything else that defined the platform was in Git.</dd>
+            <dt>Why</dt>
+            <dd>A backup is not real until it has been restored somewhere the original cannot help. In {{dm:2026-09}} I restored the secrets platform twice in a clean room, with two different keys, to prove that the chain worked without the cluster.</dd>
+            <dt class="broke">What was unfinished</dt>
+            <dd>The off-site chain protected the newest and smallest part of the platform. Cluster state had both of its copies on site, and an off-site copy sat first on my follow-up list from {{dm:2026-06}} on. Application data, behind {{f:pvc_manifests}} volume claims, was never backed up. The image registry, with {{f:registry_tags}} tags in {{f:registry_repos}} repositories, had only a cache on the GPU node behind it. And the rebuild from bare metal had a written path and a target of about a day: I had drilled the pieces and never the whole.</dd>
+          </dl>
+        </section>
+
+        <section class="layer" id="layer-ai">
+          <p class="layer-kicker">GPU node</p>
+          <h3>AI serving</h3>
+          <dl>
+            <dt>What ran</dt>
+            <dd>Local models on the GPU node behind a gateway of my own, shared by {{f:gateway_tenants}} tenants, with a public assistant on top.</dd>
+            <dt>Why</dt>
+            <dd>To learn what it takes to serve models to many callers from hardware you own. It has <a href="/ai-serving/">its own case study</a>.</dd>
+            <dt class="broke">What broke</dt>
+            <dd>The GPU node doubled as the operations host: backup mirrors, the image cache and the unsealer all lived on it. That made it a single point of failure, and separating those jobs is the first thing I would change.</dd>
+          </dl>
+        </section>
+      </div>
+
+      <h2 id="broke">What broke</h2>
+      <p>These are the outages and near misses from {{dm:2026-06}} to {{dm:2026-12}}, in order. Each one changed something.</p>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>When</th><th>What happened</th><th>What changed</th></tr></thead>
+          <tbody>
+            <tr><th>{{dm:2026-06}}</th><td>Load-balancer addresses stopped being announced: the advertisement named a pool that did not exist.</td><td>The pool and its advertisement are checked together.</td></tr>
+            <tr><th>{{dm:2026-06}} to {{ds:2026-07-03}}</th><td>Every certificate renewal failed for {{f:cert_renewal_days}} days after a half-finished ingress migration.</td><td>Migration parked, renewals restored, an expiry check added.</td></tr>
+            <tr><th>{{ds:2026-07-03}}</th><td>Power outage. About {{f:pods_stuck}} pods stuck and the workers stayed down for {{f:outage_hours}} hours.</td><td>The cold-start work described below.</td></tr>
+            <tr><th>Until {{ds:2026-08-01}}</th><td>Alertmanager was disabled. {{f:alerts_unseen}} alerts had been firing at nobody.</td><td>Alerting switched on and triaged.</td></tr>
+            <tr><th>{{dm:2026-08}}</th><td>The chat webhook was revoked and alert delivery failed silently for {{f:webhook_dead_days}} days.</td><td>Delivery is monitored, with an external dead-man&rsquo;s switch.</td></tr>
+            <tr><th>{{dm:2026-09}}</th><td>A cert-manager bug expired its internal certificate and blocked renewals from {{ds:2026-09-01}} to {{ds:2026-09-21}}.</td><td>A version floor for cert-manager.</td></tr>
+            <tr><th>{{ds:2026-09-08}}</th><td>The GPU node ran out of memory and model calls failed.</td><td><a href="/ai-serving/">A gateway</a>, built that week.</td></tr>
+            <tr><th>{{ds:2026-10-01}}</th><td>The control plane missed leader-election deadlines under disk latency.</td><td>Lease timings relaxed. The real fix was never made.</td></tr>
+            <tr><th>{{ds:2026-11-22}}</th><td>A serving certificate on the GPU node expired and nothing noticed for two weeks.</td><td>Found by <a href="/operators/">my own operator&rsquo;s</a> first scan. Certificates now signed and rotated by the cluster.</td></tr>
+            <tr><th>{{ds:2026-12-03}}</th><td>Power outage. The cluster was healthy again, unaided, in {{f:recovery_minutes}} minutes.</td><td>Nothing. This was the test of the July fix.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="cold-start">{{Fw:outage_hours}} hours, then {{f:recovery_minutes}} minutes</h3>
+      <p>The July power outage is the outage I learned the most from. The control plane was back in minutes. The workers were not: the container runtime came up in a state where it could not reuse the names of the containers it had been running, and it retried, thousands of times, without ever healing itself. They stayed down for {{f:outage_hours}} hours until I intervened.</p>
+      <p>The fix was a set of small, boring changes on every node: a watchdog that clears the runtime&rsquo;s stuck state, a longer runtime timeout, a staggered start for the kubelets, time sync before anything that needs TLS (the nodes had no battery-backed clock, and a wrong clock breaks every certificate), the image registry on its own address so that nodes could start without it, and a priority class so that infrastructure started first.</p>
+      <div class="callout kept"><p class="callout-label">Tested by a real failure</p><p>On {{d:2026-12-03}} the power went out again. Nobody touched anything. The cluster was healthy in {{f:recovery_minutes}} minutes.</p></div>
+
+      <h2 id="decisions">What I would defend, and what I would change</h2>
+      <div class="cols">
+        <div>
+          <h3>Defend</h3>
+          <ul>
+            <li>Deploy by signed merge only, with admission policies around the deployer itself.</li>
+            <li>Backups written by an identity that can create objects and cannot read or delete them, so a compromised cluster cannot destroy its own history.</li>
+            <li>Patching that reboots a node only when storage is healthy.</li>
+            <li>Alerting that is itself watched from outside.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Change</h3>
+          <ul>
+            <li>One drive per node, shared by the operating system, etcd and Ceph.</li>
+            <li>No battery backup, and no off-site copy of cluster state.</li>
+            <li>A second copy of nearly everything on a single machine.</li>
+            <li>An archived ingress controller left in service, and more than one way of storing secrets at once.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2 id="how">How it was built</h2>
+      <p>The infrastructure repository begins on {{d:2026-06-14}}, when I captured the running system into Git as its rebuild source of truth. By the fall nearly every change was a pull request: {{f:infra_prs_merged}} of them merged in {{fw:infra_months}} months. Much of it was written with AI coding agents working under <a href="/operators/#rules">rules I wrote</a>: read-only by default, every change to the live cluster a named step with my recorded approval, and every merge mine.</p>
+
+    </div>
+    <aside class="rail" aria-label="At a glance">
+      <h2>At a glance</h2>
+      <dl class="glance">
+        <div><dt>Cluster</dt><dd>Distributed, HA</dd></div>
+        <div><dt>Kubernetes</dt><dd><code>v1.36.1</code></dd></div>
+        <div><dt>Namespaces</dt><dd>{{f:namespaces}}</dd></div>
+        <div><dt>Running pods</dt><dd>{{f:pods}}</dd></div>
+        <div><dt>Network policies</dt><dd>{{f:netpols}}</dd></div>
+        <div><dt>Alert rules</dt><dd>{{f:alert_rules}}</dd></div>
+        <div><dt>Merged pull requests</dt><dd>{{f:infra_prs_merged}}</dd></div>
+        <div><dt>On-prem</dt><dd>{{dy:2024}} to {{dy:2026}}</dd></div>
+      </dl>
+      <h2>On this page</h2>
+      <ul class="toc">
+        <li><a href="#layers">The stack, bottom to top</a></li>
+        <li><a href="#broke">What broke</a></li>
+        <li><a href="#cold-start">The power-outage fix</a></li>
+        <li><a href="#decisions">Defend and change</a></li>
+        <li><a href="#how">How it was built</a></li>
+      </ul>
+    </aside>
+  </div>
+</div>

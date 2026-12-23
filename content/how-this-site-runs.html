@@ -1,0 +1,161 @@
+<!--
+title: How this site runs · {{t:name}}
+description: One small AWS server behind Cloudflare, rebuilt from Git with no stored keys, no SSH and no manual steps. The architecture, the cost to the cent, and every number on the site with its source.
+path: /how-this-site-runs/
+nav: How this runs
+order: 7
+-->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">How this site runs</p>
+    <h1>One small server, rebuilt from Git.</h1>
+    <p class="lede">This site runs on AWS by the rules I build by for any platform: nothing on the server that is not in a repository, no AWS access key stored anywhere, and no step in a deploy or a rebuild that needs me at a keyboard.</p>
+    <p class="doc-meta">Infrastructure: <a href="{{t:infra_repo}}" rel="noopener">mcman2017/aws-infra</a>{{#unless infra_repo_public}} (private until I have finished reviewing it){{/unless}} · Site: <a href="{{t:site_repo}}" rel="noopener">mcman2017/theclamlife.com</a>{{#unless site_repo_public}} (private until go-live){{/unless}}</p>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap doc-grid">
+    <div class="prose">
+
+      <h2 id="request">The path of a request</h2>
+      <div class="dg-scroll wide">
+        <svg class="dg" viewBox="0 0 760 438" role="img" aria-labelledby="arch-title arch-desc" data-source="diagram">
+          <title id="arch-title">Architecture of theclamlife.com</title>
+          <desc id="arch-desc">A visitor reaches Cloudflare over HTTPS. Cloudflare reaches one EC2 instance on port 443 with a client certificate. The instance pulls site releases from S3, reads its settings from Parameter Store and pulls its own configuration from the aws-infra repository. GitHub Actions signs in to AWS with OIDC to upload releases and to run Terraform.</desc>
+          <defs>
+            <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow" d="M0 0L8 4L0 8z"/></marker>
+            <marker id="arr-live" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow live" d="M0 0L8 4L0 8z"/></marker>
+          </defs>
+
+          <rect class="dg-box" x="16" y="16" width="100" height="56" rx="10"/>
+          <text class="dg-head mid" x="66" y="40">Visitor</text>
+          <text class="dg-small mid" x="66" y="58">browser</text>
+          <path class="dg-line" d="M116 44H166" marker-end="url(#arr)"/>
+          <text class="dg-small mid" x="142" y="34">HTTPS</text>
+          <rect class="dg-box" x="170" y="16" width="160" height="56" rx="10"/>
+          <text class="dg-head mid" x="250" y="40">Cloudflare</text>
+          <text class="dg-small mid" x="250" y="58">DNS, TLS, cache</text>
+
+          <rect class="dg-zone" x="16" y="124" width="728" height="180" rx="14"/>
+          <text class="dg-zone-label" x="30" y="145">AWS us-east-1</text>
+          <rect class="dg-zone" x="60" y="154" width="260" height="138" rx="12"/>
+          <text class="dg-small" x="74" y="172">Auto Scaling group of one</text>
+          <rect class="dg-box hot" x="74" y="180" width="232" height="102" rx="10"/>
+          <text class="dg-head" x="90" y="201">EC2 t4g.small</text>
+          <text class="dg-small" x="90" y="220">Amazon Linux 2023, no SSH</text>
+          <text class="dg-small" x="90" y="236">Caddy in Docker</text>
+          <text class="dg-small" x="90" y="252">releases on disk, one live</text>
+          <text class="dg-small" x="90" y="268">ansible-pull on a timer</text>
+
+          <path class="dg-line live" d="M276 72V176" marker-end="url(#arr-live)"/>
+          <text class="dg-small" x="288" y="94">443 only,</text>
+          <text class="dg-small" x="288" y="110">client certificate</text>
+
+          <rect class="dg-box" x="440" y="170" width="284" height="50" rx="10"/>
+          <text class="dg-head" x="456" y="192">S3</text>
+          <text class="dg-small" x="456" y="209">one release per commit</text>
+          <rect class="dg-box" x="440" y="232" width="284" height="50" rx="10"/>
+          <text class="dg-head" x="456" y="254">Parameter Store</text>
+          <text class="dg-small" x="456" y="271">live pointer, TLS key</text>
+          <path class="dg-line" d="M440 196H311" marker-end="url(#arr)"/>
+          <path class="dg-line" d="M440 256H311" marker-end="url(#arr)"/>
+
+          <rect class="dg-zone" x="16" y="330" width="728" height="96" rx="14"/>
+          <text class="dg-zone-label" x="30" y="351">GitHub</text>
+          <rect class="dg-box" x="110" y="362" width="280" height="52" rx="10"/>
+          <text class="dg-head" x="126" y="384">aws-infra</text>
+          <text class="dg-small" x="126" y="401">Terraform, Ansible, Caddy</text>
+          <rect class="dg-box" x="440" y="362" width="284" height="52" rx="10"/>
+          <text class="dg-head" x="456" y="384">theclamlife.com</text>
+          <text class="dg-small" x="456" y="401">build, verify, upload</text>
+
+          <path class="dg-line dash" d="M276 362V287" marker-end="url(#arr)"/>
+          <text class="dg-small" x="288" y="321">pulls its own config</text>
+          <path class="dg-line" d="M582 362V287" marker-end="url(#arr)"/>
+          <text class="dg-small" x="594" y="321">OIDC, no stored keys</text>
+        </svg>
+      </div>
+      <p>Cloudflare answers the visitor and talks to the server over a second TLS connection. The server accepts that connection only if two things are true: it comes from one of Cloudflare&rsquo;s published address ranges, which the firewall checks, and it presents Cloudflare&rsquo;s client certificate, which Caddy checks. A request sent straight to the server&rsquo;s address fails both.</p>
+      <p>Behind that, Caddy serves files from a directory. Each release is a folder named for the commit it was built from, and &ldquo;live&rdquo; is a symbolic link to one of them. Switching releases is one rename, and rolling back is the same rename pointed at the previous folder.</p>
+
+      <h2 id="change">The path of a change</h2>
+      <ol>
+        <li>I push to <code>main</code>. GitHub Actions builds the pages and runs the checker: links, a page-weight budget of {{f:page_budget_kb}} KB, the privacy scan, and every number against its source.</li>
+        <li>The build is uploaded to S3 as one archive named for the commit.</li>
+        <li>The workflow moves the preview pointer in Parameter Store to that commit and asks the server to sync. The server downloads the archive, unpacks it beside the others and switches the preview link.</li>
+        <li>A smoke test fetches <code>/deploy.json</code> from the preview and fails the run unless it reports the new commit.</li>
+        <li>Promoting to the live site is a second workflow that I start by hand. It moves the live pointer to a commit that the first workflow has already built, checked and released to the preview.</li>
+      </ol>
+      <p>Infrastructure changes take the same road with a different vehicle: a pull request on aws-infra shows the Terraform plan, lint and security scans, and the apply runs from <code>main</code> behind an approval.</p>
+
+      <h2 id="keys">No keys anywhere</h2>
+      <p>There is no AWS access key in GitHub, on my laptop or on the server. GitHub Actions proves its identity to AWS with OIDC and receives credentials that expire within the hour. Each job has its own role: planning can read, applying can change the infrastructure and can only create roles that carry a permissions boundary, the site&rsquo;s deploy can write one bucket prefix and one parameter, and promotion can write one other parameter.</p>
+      <p>The server has a role too. It can be managed through Systems Manager, read its releases and its own parameters, store its TLS key once, take the one public address and report to its own Auto Scaling group, and nothing else. The TLS private key is generated on the server, and its only lasting copy is in Parameter Store, encrypted. Cloudflare&rsquo;s origin certificate authority signs a request for it, so the key never passes through a laptop, a repository or a build log.</p>
+
+      <h2 id="rebuild">When the server dies</h2>
+      <p>The server holds no state, so it is allowed to die. It runs in an Auto Scaling group of exactly one. If it fails its health check or I terminate it, the group starts a replacement, which configures itself from the aws-infra repository, fetches its certificate and the current releases, and takes over the same public address only after its own web server answers.</p>
+      <p>It also dies on purpose. Every {{fw:host_max_days}} days the group replaces the server, and each replacement starts from the newest Amazon Linux image, so patching is a new server and never an upgrade in place. Between replacements the server checks the repository every {{f:converge_minutes}} minutes and applies what changed.</p>
+      {{#if drill_done}}<div class="callout kept"><p class="callout-label">Tested</p><p>I terminated the server on {{t:drill_date}} and timed it. The replacement was serving this site {{f:rebuild_minutes}} minutes later, with nothing done by hand.</p></div>{{/if}}{{#unless drill_done}}<div class="callout"><p class="callout-label">Not yet tested</p><p>A recovery plan that has not been run is a hope. The drill, which is to terminate the server and time the replacement, is the next thing I will publish here, with the number.</p></div>{{/unless}}
+      <div class="callout broke"><p class="callout-label">The trade-off</p><p>One server means that when it fails, the site is down until a replacement has built itself{{#unless drill_done}}, which I expect to take about {{fw:rebuild_expected_minutes}} minutes{{/unless}}{{#if drill_done}}, which took {{f:rebuild_minutes}} minutes when I tested it{{/if}}. A planned replacement starts the new server first, so that costs seconds. For a portfolio that is the right trade. For something people depend on I would run two behind a load balancer, or drop the server and serve the files from S3 and a CDN.</p></div>
+
+      <h2 id="dr-first">The DR site came first</h2>
+      <p>This is not the first time I have built this way. In {{dm:2026-09}} I built a pilot-light disaster-recovery site on AWS for one of Blue Sail&rsquo;s public sites, failed its real hostname over to AWS and back, and then tore the build down. <a href="/hybrid-cloud/#dr">The DR site</a></p>
+      <p>That build set the split I use here. CloudFormation owns the long-lived things that should never drift: there, the network and the budget; here, the trust with GitHub, the roles, the buckets and the budget. Terraform owns what follows code. It also taught me what not to buy for a small site: a NAT gateway, a load balancer, a managed database for a few megabytes of data.</p>
+      <p>And it gave me a number I reused. A change to a proxied DNS record at Cloudflare took between {{f:cf_reroute_min}} and {{f:cf_reroute_max}} seconds to take effect, not the minute I had planned for. The go-live for this site allows for it.</p>
+
+      <h2 id="cost">What it costs</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Item</th><th class="num">A month</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><th>Public IPv4 address</th><td class="num">{{f:site_ipv4_month}}</td><td>The largest line. AWS charges for every public IPv4 address.</td></tr>
+            <tr><th>Disk</th><td class="num">{{f:site_disk_month}}</td><td>{{f:site_disk_gb}} GB, encrypted</td></tr>
+            <tr><th>Storage and parameters</th><td class="num">{{f:site_storage_month}}</td><td>A few megabytes of releases come to less than a cent</td></tr>
+            <tr><th>The server</th><td class="num">{{f:site_instance_trial}}</td><td>AWS gives {{f:trial_hours}} free hours a month of this instance size until {{d:2027-12-31}}; after that, {{f:site_instance_month}}</td></tr>
+          </tbody>
+          <tfoot><tr><th>Total</th><td class="num">{{f:site_month}}</td><td>{{f:site_month_after_trial}} once the free hours end</td></tr></tfoot>
+        </table>
+      </div>
+      <p>I asked for the smallest instance AWS sells and then priced it. The smallest was not the cheapest: while the free hours last, a larger size costs nothing. {{#if budget_alert_on}}The account has a budget of {{f:budget_alert}} a month and mails me when spending passes {{f:budget_alert_percent}}% of it. {{/if}}{{#unless budget_alert_on}}The account has a budget of {{f:budget_alert}} a month. {{/unless}}The {{f:aws_credit}} credit on the account covers about the first {{f:credit_months}} months.</p>
+
+      <h2 id="without">What it deliberately does not have</h2>
+      <ul>
+        <li><strong>Kubernetes.</strong> I run it for clients, and I ran it on-prem at Blue Sail. One static site does not need a scheduler, and every moving part is something to patch and back up.</li>
+        <li><strong>A database, a load balancer or a NAT gateway.</strong> Each would cost more than everything else here combined.</li>
+        <li><strong>SSH.</strong> There is no key pair and no open port for it. When I need a shell, AWS Systems Manager gives me one, and the account&rsquo;s audit trail records who opened it and when.</li>
+        <li><strong>Trackers, cookies or third-party requests.</strong> The page you are reading loaded from one origin. Your choice of light or dark theme is kept in your browser and nowhere else.</li>
+      </ul>
+      <p>Why a server at all, when S3 and a CDN would serve these files for less? Because the next things I put on AWS need one, and I wanted the patterns proven on something small first: a host that can be thrown away, configuration that is pulled and never pushed, deploys without stored credentials, and a rebuild that has been timed.</p>
+
+      <h2 id="numbers">Every number on this site</h2>
+      <p>Pages do not contain typed numbers. Each figure is a named entry in one file, the build inserts it, and the checker fails the build if a page shows a value that is not in the file, or if the file disagrees with what the checker works out for itself from the resume&rsquo;s dates and AWS&rsquo;s prices. Hover over any figure on the site to see its source. This is the whole list.</p>
+{{facts_table}}
+
+    </div>
+    <aside class="rail" aria-label="At a glance">
+      <h2>At a glance</h2>
+      <dl class="glance">
+        <div><dt>Compute</dt><dd>One <code>t4g.small</code></dd></div>
+        <div><dt>Region</dt><dd><code>us-east-1</code></dd></div>
+        <div><dt>Monthly cost</dt><dd>{{f:site_month}}</dd></div>
+        <div><dt>Way in</dt><dd><code>443</code> from Cloudflare</dd></div>
+        <div><dt>Stored AWS keys</dt><dd>None</dd></div>
+        <div><dt>This build</dt><dd><code>{{sha_short}}</code></dd></div>
+        <div data-deploy hidden><dt>Deployed</dt><dd><time data-deploy-time></time></dd></div>
+        <div data-launch hidden><dt>Server started</dt><dd><time data-launch-time></time></dd></div>
+      </dl>
+      <h2>On this page</h2>
+      <ul class="toc">
+        <li><a href="#request">The path of a request</a></li>
+        <li><a href="#change">The path of a change</a></li>
+        <li><a href="#keys">No keys anywhere</a></li>
+        <li><a href="#rebuild">When the server dies</a></li>
+        <li><a href="#dr-first">The DR site came first</a></li>
+        <li><a href="#cost">What it costs</a></li>
+        <li><a href="#without">What it does not have</a></li>
+        <li><a href="#numbers">Every number</a></li>
+      </ul>
+    </aside>
+  </div>
+</div>

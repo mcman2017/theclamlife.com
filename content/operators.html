@@ -1,0 +1,146 @@
+<!--
+title: Operators · {{t:name}}
+description: quantum-ready, a Kubernetes operator that grades a cluster&rsquo;s cryptography, written in {{vw:qr_days}} days by AI coding agents working under written rules. What was mine, what was theirs, and how mature it is.
+path: /operators/
+nav: Operators
+order: 5
+-->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Case study · Operators</p>
+    <h1>Agents with real access, under written rules.</h1>
+    <p class="lede">Operators are how the Kubernetes and OpenShift platforms I work on for clients at Kyndryl are extended, and most of them are written in Go. quantum-ready is one I designed myself. It inventories and grades the cryptography in a cluster, ahead of the move to post-quantum algorithms. It is {{f:qr_go_lines}} lines of Go with as many lines of tests, and it was written in {{fw:qr_days}} days. I did not type it. I chose the problem, wrote the plan, set the security rules, approved every step that touched a live cluster and merged every pull request. This page is about that method and what it produced.</p>
+    <p class="doc-meta">{{d:2026-12-04}} to {{d:2026-12-12}} · {{f:qr_commits}} commits, {{f:qr_prs}} merged pull requests · <code>v0.7.0-alpha.1</code> · {{#if qr_public}}<a href="{{t:qr_repo}}" rel="noopener">public repository</a>{{/if}}{{#unless qr_public}}private repository, shown on request{{/unless}}</p>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap doc-grid">
+    <div class="prose">
+
+      <h2 id="what">What it does</h2>
+      <p>A cluster holds more cryptography than anyone has listed: certificates, ingress endpoints, webhooks, the API server, the kubelets, and the libraries inside every container. Traffic recorded today can be decrypted later by a machine that does not exist yet, so the inventory has to happen before the algorithms fail, not after. quantum-ready finds that cryptography, tests it and grades it.</p>
+      <ul>
+        <li>It connects to each endpoint and checks whether it will negotiate a hybrid post-quantum key exchange (<code>X25519MLKEM768</code>).</li>
+        <li>It reads certificates and applies {{f:qr_rules}} rules to what it finds: weak keys, retired hash functions, old protocol versions.</li>
+        <li>It grades the crypto libraries inside running containers, from their software bills of materials.</li>
+        <li>It reports for each namespace and for the cluster, with a score, and exports in formats that security tooling already reads: CycloneDX and SARIF.</li>
+        <li>It can fix what it finds in {{fw:qr_modes}} modes (dry run, approve, enforce), and only on two kinds of object: cert-manager certificates and ingresses.</li>
+      </ul>
+      <p>It is built the way Kubernetes expects: {{fw:qr_kinds}} custom resource kinds, a reconciler for each, two served API versions with a conversion webhook between them, a Helm chart and an Operator Lifecycle Manager bundle.</p>
+
+      <h2 id="design">Designed so that it cannot do harm</h2>
+      <p>A tool that reads every certificate in a cluster and can rewrite ingresses is exactly the kind of software that should not be trusted by default. These are the constraints I set before any code existed.</p>
+      <ul>
+        <li><strong>Read-only by default.</strong> Every write is gated by policy, bounded by RBAC, restricted to named fields by an admission policy, snapshotted first and verified after.</li>
+        <li><strong>Collectors, and a single writer.</strong> Short-lived scanner jobs only collect. The controller validates, grades and writes every report.</li>
+        <li><strong>The controller cannot read Secrets.</strong> Only the inventory job can, only TLS secrets, and only the certificate: private keys are never read. The API server enforces that, not a code review.</li>
+        <li><strong>The scanner is pinned.</strong> An admission policy that ships with the operator lets only the controller create scanner jobs, and only with the pinned image and fixed commands. If the policy is missing, the controller refuses to scan.</li>
+        <li><strong>The webhook holds nothing.</strong> The conversion webhook has no client, no token and no permissions. A chart test checks that its service account is bound to nothing.</li>
+      </ul>
+
+      <h2 id="live">What the live runs showed</h2>
+      <p>It ran on Blue Sail&rsquo;s on-prem cluster from {{ds:2026-12-06}} to {{ds:2026-12-12}}, through {{f:qr_versions}} versions.</p>
+      <ul>
+        <li><strong>Its first scan found a real fault.</strong> A serving certificate on the GPU node had expired two weeks earlier, and nothing had noticed.</li>
+        <li><strong>Its first scan was also wrong.</strong> It graded one service as critical because the probe had treated a refused handshake as an answer. The fix shipped in the next version. Finding that kind of mistake is what a gated live step is for.</li>
+        <li><strong>It was cheap to run.</strong> One dry run graded {{f:qr_assets}} assets across {{f:namespaces}} namespaces in {{f:qr_scan_seconds}} seconds, with a peak of {{f:qr_peak_mb}} MB of memory.</li>
+        <li><strong>The API change held.</strong> The conversion webhook handled {{f:qr_conversions}} conversions between the two API versions without a failure, and the upgrade on {{ds:2026-12-11}} was ready in {{f:qr_upgrade_seconds}} seconds.</li>
+        <li><strong>An agent stopped and asked.</strong> Before one live test, the targets named in the plan turned out not to exist. The agent did not improvise. It stopped and asked me.</li>
+      </ul>
+
+      <h2 id="rules">The rules</h2>
+      <p>Every repository the agents worked in has a rules file, and the rules are short. These are from quantum-ready&rsquo;s:</p>
+      <div class="callout">
+        <p class="callout-label">From the repository&rsquo;s rules file</p>
+        <ul>
+          <li>&ldquo;Never push to <code>main</code>; the maintainer merges.&rdquo;</li>
+          <li>&ldquo;Read-only actions only: <code>get</code>/<code>list</code>, <code>--dry-run=server</code>, and TLS handshakes to the endpoints PLAN.md names.&rdquo;</li>
+          <li>&ldquo;Steps marked ⚠ in PLAN.md need the maintainer&rsquo;s explicit OK.&rdquo;</li>
+          <li>&ldquo;Never include details of a real cluster: LAN IPs, internal hostnames, node names, namespace inventories or object counts.&rdquo;</li>
+          <li>&ldquo;Never commit key material.&rdquo;</li>
+        </ul>
+      </div>
+      <p>A rule in a file is a request. What made these hold is that each one was also enforced by something that does not get tired.</p>
+      <ul>
+        <li><strong>Merges.</strong> Every merge was mine. On the cluster side the deployer accepted only commits signed by GitHub&rsquo;s merge key, so a direct push could not reach a running system.</li>
+        <li><strong>Secrets.</strong> The operator&rsquo;s own design makes the rule physical. The controller has no permission to read a Secret, so no prompt and no bug can make it read one.</li>
+        <li><strong>Live steps.</strong> Each is a named, marked step in the plan, and the record of every roll-out says what was approved and what happened.</li>
+        <li><strong>Privacy.</strong> An audit of the {{f:qr_nonmerge_commits}} commits that are not merges found no secret, no address and no hostname from my cluster anywhere in the history.</li>
+        <li><strong>Tests.</strong> The pipeline ran the API-server tests against {{fw:qr_k8s_versions}} versions of Kubernetes.</li>
+      </ul>
+
+      <h3 id="mine">What was mine, and what was theirs</h3>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>Mine</th><th>The agents&rsquo;</th></tr></thead>
+          <tbody>
+            <tr><td>The problem, and the decision to build it</td><td>The Go: {{f:qr_go_lines}} lines</td></tr>
+            <tr><td>The plan: milestones, decisions and assumptions</td><td>The tests: {{f:qr_test_lines}} lines and {{f:qr_tests}} test functions</td></tr>
+            <tr><td>The security rules and the design constraints above</td><td>The chart, the bundle and the first drafts of the documents</td></tr>
+            <tr><td>Approval of every step on a live cluster</td><td>Read-only checks against the cluster</td></tr>
+            <tr><td>Every merge: {{f:qr_prs}} pull requests, one for each milestone</td><td>The commits: merges aside, {{f:qr_ai_commits}} of {{f:qr_nonmerge_commits}} carry an AI co-author line</td></tr>
+            <tr><td>The live roll-outs, and the written record of each</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>I can explain every design decision in this repository. I could not have typed it in {{fw:qr_days}} days, and neither could anyone else. I would rather say that on the first page than be asked.</p>
+
+      <h2 id="tests">Tested like a product</h2>
+      <p>The agents were not trusted to be right. They were required to prove it.</p>
+      <ul>
+        <li>{{f:qr_tests}} test functions, many of them run against a real API server.</li>
+        <li>A chart test that installs the rendered chart and checks every allowed and every denied case of the admission policy.</li>
+        <li>End-to-end runs on a disposable cluster for the install, the upgrade and the bundle.</li>
+        <li>A test that hashes the schema of the older API version, so that a served version cannot change by accident.</li>
+      </ul>
+
+      <h2 id="maturity">How mature it is</h2>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>Status</th><th>What</th></tr></thead>
+          <tbody>
+            <tr><th>Working, and exercised on a live cluster</th><td>Discovery, probing, grading, reports and exports. Metrics and alerts. Every remediation mode, on certificates and ingresses in a test namespace. The admission policies, in dry-run mode. Conversion between API versions and the storage migration. The library inventory. Install and upgrades with Helm.</td></tr>
+            <tr><th>Built and tested, not used live</th><td>The Operator Lifecycle Manager bundle and catalog. The cluster offered it and never installed from it.</td></tr>
+            <tr><th>Not built</th><td>A plugin for the cluster UI. Generators that open pull requests on source repositories. Signing and provenance. Published images and charts. A documentation site.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>It is an alpha. It has run on one cluster, Blue Sail&rsquo;s own, and it has had no user but me.</p>
+      {{#if qr_public}}<p><a href="{{t:qr_repo}}" rel="noopener">The repository</a> is public under the Apache-2.0 license, with its plan and its rules file in it.</p>{{/if}}{{#unless qr_public}}<p>The repository is private today. Its plan and its rules file are in it, and I can walk through any part of it on a call.</p>{{/unless}}
+
+      <h2 id="before">What came before it</h2>
+      <p>quantum-ready is the third thing of this kind that I have built, and the first that I would put in front of an engineer. The difference between them is method.</p>
+      <h3>qt-vault, {{dm:2026-01}}</h3>
+      <p>A secrets operator in the sealed-secret style: a command-line tool encrypts a Secret with hybrid post-quantum encryption, and a controller in the cluster decrypts it. I published the chart. Then, in {{dm:2026-06}}, its own network policy cut it off from the API server, and it sat in a crash loop for {{f:qtv_crash_days}} days before I noticed. Nothing depended on it, and nothing was watching it.</p>
+      <h3>security-dashboard, {{dm:2026-07}}</h3>
+      <p>A plugin for Headlamp, the Kubernetes UI, with a small service behind it that runs Trivy scans as cluster jobs, keeps the history, and records which findings have been accepted as risks and why. It reaches its backend through the API server&rsquo;s own proxy, so there is no extra ingress and every request carries the user&rsquo;s cluster identity. It has {{f:sd_backend_tests}} backend tests, and it ran on the cluster through {{dm:2026-12}}.</p>
+      {{#if public_repos_ready}}<p>Both are public: <a href="{{t:sd_repo}}" rel="noopener">security-dashboard</a> and <a href="{{t:qtv_repo}}" rel="noopener">qt-vault</a>.</p>{{/if}}
+      <p>Neither had a written plan, a rules file or a gate on live changes. The third had all of them, and it shows.</p>
+
+    </div>
+    <aside class="rail" aria-label="At a glance">
+      <h2>At a glance</h2>
+      <dl class="glance">
+        <div><dt>Written in</dt><dd>{{f:qr_days}} days</dd></div>
+        <div><dt>Go, without tests</dt><dd>{{f:qr_go_lines}} lines</dd></div>
+        <div><dt>Test functions</dt><dd>{{f:qr_tests}}</dd></div>
+        <div><dt>Resource kinds</dt><dd>{{f:qr_kinds}}</dd></div>
+        <div><dt>Merged pull requests</dt><dd>{{f:qr_prs}}</dd></div>
+        <div><dt>Versions run live</dt><dd>{{f:qr_versions}}</dd></div>
+        <div><dt>Status</dt><dd>Alpha</dd></div>
+      </dl>
+      <h2>On this page</h2>
+      <ul class="toc">
+        <li><a href="#what">What it does</a></li>
+        <li><a href="#design">Designed so that it cannot do harm</a></li>
+        <li><a href="#live">What the live runs showed</a></li>
+        <li><a href="#rules">The rules</a></li>
+        <li><a href="#mine">Mine and theirs</a></li>
+        <li><a href="#tests">Tested like a product</a></li>
+        <li><a href="#maturity">How mature it is</a></li>
+        <li><a href="#before">What came before it</a></li>
+      </ul>
+    </aside>
+  </div>
+</div>

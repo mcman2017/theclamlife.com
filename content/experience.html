@@ -1,0 +1,183 @@
+<!--
+title: Experience · {{t:name}}
+description: {{Vw:years_wall_street}} years of trading platforms at Fidessa and Tradeweb, then hybrid cloud at IBM and Kyndryl: the problems I was handed, what I built, the results, and the stack at each employer.
+path: /experience/
+nav: Experience
+order: 1
+-->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Experience</p>
+    <h1>Enterprise systems where downtime costs money.</h1>
+    <p class="lede">I started on a trading-systems support desk in {{f:career_start_year}} and have stayed close to production for the {{f:years_total}} years since. {{Fw:years_wall_street}} of them were on Wall Street, {{fw:years_fidessa}} at Fidessa and {{fw:years_tradeweb}} at Tradeweb, on Unix and Linux in the firms&rsquo; own data centers. Since {{dy:2019}} the work has been hybrid cloud at IBM and Kyndryl, for clients in financial services, healthcare and government, across on-prem data centers, AWS, Azure, Google Cloud and IBM mainframe.</p>
+    <p class="doc-meta">Clients of IBM and Kyndryl are described here, not named.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="career-wrap">
+{{timeline}}
+  </div>
+</div>
+
+<section class="band" id="stories">
+  <div class="wrap">
+    <h2>Problems I was handed, and what I built</h2>
+    <p class="band-lede">Newest first. Each one is a problem, what I built, the result and the stack.</p>
+    <div class="cases">
+
+      <article class="case" id="firmware">
+        <p class="case-kicker">Kyndryl · a financial-services enterprise</p>
+        <h3>Firmware across {{f:servers}} servers</h3>
+        <dl>
+          <div><dt>Problem</dt><dd>The private cloud ran on {{f:servers}} Dell PowerEdge servers: {{f:openstack_clusters}} OpenStack clusters in {{fw:data_centers}} data centers, on OpenStack 16, 17 and 18. Firmware on that many machines does not stay current by hand.</dd></div>
+          <div><dt>What I built</dt><dd>Ansible automation that updates each server&rsquo;s firmware through its Dell iDRAC. The playbooks were validated against every OpenStack version in the estate, the legacy OpenStack 16 clusters included, before they ran in production.</dd></div>
+          <div><dt>Result</dt><dd class="result">Firmware updates automated across {{f:openstack_clusters}} clusters in {{fw:data_centers}} data centers.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">Ansible · Dell iDRAC · Dell PowerEdge R640 · Red Hat OpenStack</dd></div>
+        </dl>
+      </article>
+
+      <article class="case" id="openshift">
+        <p class="case-kicker">Kyndryl · an enterprise healthcare provider</p>
+        <h3>An OpenShift cluster in about an hour</h3>
+        <dl>
+          <div><dt>Problem</dt><dd>A new OpenShift cluster took {{fw:ocp_months_before}} months or more to deliver.</dd></div>
+          <div><dt>What I built</dt><dd>A provisioning pipeline in Ansible and Terraform, with Helm for what runs on the cluster, that creates a cluster end to end: a control plane hosted on VMware and worker nodes on bare metal. The aim is click-to-order, where a cluster is requested and delivered with nobody building it by hand.</dd></div>
+          <div><dt>Result</dt><dd class="result">A cluster in about {{fw:ocp_hours_after}} hour, depending on its size.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">Ansible · Terraform · Helm · OpenShift · VMware · bare metal</dd></div>
+        </dl>
+      </article>
+
+      <article class="case" id="sev-1">
+        <p class="case-kicker">Kyndryl · a financial-services client</p>
+        <h3>The Sev-1 bridge</h3>
+        <dl>
+          <div><dt>Problem</dt><dd>A Ceph OSD failure took a production OpenStack cluster read-only. It was a Sev-1 incident, and I was the Tier-3 escalation engineer.</dd></div>
+          <div><dt>What I did</dt><dd>Led the bridge, diagnosed the storage layer and restored service.</dd></div>
+          <div><dt>Result</dt><dd class="result">The cloud came back into service.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">Red Hat OpenStack · Ceph</dd></div>
+        </dl>
+      </article>
+
+      <article class="case" id="regulated">
+        <p class="case-kicker">IBM · government and enterprise clients</p>
+        <h3>OpenShift where the internet does not reach</h3>
+        <dl>
+          <div><dt>Problem</dt><dd>Clients needed OpenShift and Red Hat Enterprise Linux in places the usual tooling does not reach: Azure Government, and data centers with no connection to the internet.</dd></div>
+          <div><dt>What I built</dt><dd>Pipelines in Bash and Python that provision self-managed OpenShift on virtual machines in Azure Government. Load balancing, ingress and egress controls for production OpenShift applications serving a government client. The procedures for patching and upgrading Red Hat Enterprise Linux in air-gapped data centers through Red Hat Satellite. And day-2 operations of Ceph storage, under the Rook-Ceph operator, for Kubernetes workloads at a Fortune 100 enterprise.</dd></div>
+          <div><dt>Result</dt><dd class="result">Platforms that could be built, patched and upgraded inside those constraints.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">Red Hat Enterprise Linux · Red Hat Satellite · OpenShift · Ansible · Rook-Ceph · Bash · Python · Azure Government</dd></div>
+        </dl>
+      </article>
+
+      <article class="case" id="aws-first">
+        <p class="case-kicker">Axoni · an early-stage blockchain company</p>
+        <h3>AWS and nothing else</h3>
+        <dl>
+          <div><dt>Context</dt><dd>After {{fw:years_wall_street}} years of trading platforms in the firms&rsquo; own data centers, I trained on AWS when my role at Tradeweb ended in {{dm:2019-04}}. I then joined a company of under {{f:axoni_people}} people where everything ran on AWS.</dd></div>
+          <div><dt>What I built</dt><dd>Multi-tier VPC environments in Terraform, and the containerized services of a trade-clearing ledger deployed into them.</dd></div>
+          <div><dt>Result</dt><dd class="result">The cloud half of what came next. In {{dm:2019-09}} I joined IBM, and the work has been on-prem and cloud together ever since.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">AWS · VPC · Terraform · containers</dd></div>
+        </dl>
+      </article>
+
+      <article class="case" id="spiderweb">
+        <p class="case-kicker">Tradeweb · client FIX connectivity</p>
+        <h3>FIX uptime from {{f:fix_uptime_before}} to {{f:fix_uptime_after}}</h3>
+        <dl>
+          <div><dt>Problem</dt><dd>Client FIX connections to the trading platform were up {{f:fix_uptime_before}} of the time.</dd></div>
+          <div><dt>What I built</dt><dd>Spiderweb, a Node.js and React application on a distributed Oracle database. It monitored client FIX connections in real time and emailed a client when theirs went down. I designed it, wrote it and shipped it, having built a whole Node.js application on my own platform first.</dd></div>
+          <div><dt>Result</dt><dd class="result">Client connection uptime rose to {{f:fix_uptime_after}}.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">Node.js · React · Oracle · FIX · Linux</dd></div>
+        </dl>
+      </article>
+
+      <article class="case" id="hardening">
+        <p class="case-kicker">Tradeweb · client connection security</p>
+        <h3>Client connections moved to SHA-256</h3>
+        <dl>
+          <div><dt>Problem</dt><dd>Client connections to the trading platform still relied on SHA-1 and MD5.</dd></div>
+          <div><dt>What I did</dt><dd>Led a {{fw:hardening_years}}-year program across the platform&rsquo;s FIX and API connections: audited client connection security, closed certificate and authentication weaknesses, and migrated client cryptography to SHA-256. Alongside it I built the compliance alerting that client SLAs, cyber-security agreements and banking regulatory reporting required.</dd></div>
+          <div><dt>Result</dt><dd class="result">Client cryptography moved from SHA-1 and MD5 to SHA-256.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">FIX · TLS and certificates · Linux</dd></div>
+        </dl>
+      </article>
+
+      <article class="case" id="fidessa">
+        <p class="case-kicker">Fidessa · hosted trading platforms</p>
+        <h3>Live trading for {{f:hosted_firms}} firms</h3>
+        <dl>
+          <div><dt>Problem</dt><dd>Fidessa hosted the trading platforms of {{f:hosted_firms}} client firms on Unix. An outage reached a trading desk at once, and the exchanges had outages of their own.</dd></div>
+          <div><dt>What I built</dt><dd>An {{f:perl_lines}} line Perl program for back-office monitoring and reporting, on a Db2 in-memory database, that caught trade-flow anomalies before they reached clients. A monitoring platform on Solaris covering the hosted firms. FIX connections to NASDAQ and NYSE, taken through certification, conformance testing and cutover. Trading strategies coded in Tcl.</dd></div>
+          <div><dt>What I did</dt><dd>Led critical-response teams during outages, declared self-help and suspended data feeds when an exchange failed, stood on trading floors on IPO days, and wrote the post-mortems clients received.</dd></div>
+          <div><dt>Result</dt><dd class="result">{{Fw:years_fidessa}} years of keeping live trading up, and the habit this site is built on: write down what broke.</dd></div>
+          <div><dt>Stack</dt><dd class="stack">Unix (Solaris) · Tcl · Perl · Db2 · FIX · UDP market data</dd></div>
+        </dl>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="band" id="stack">
+  <div class="wrap">
+    <h2>The stack, employer by employer</h2>
+    <p class="band-lede">What each of those systems ran on, and what I worked in. Operating systems, languages, automation, platforms and clouds, from Unix trading platforms to hybrid cloud.</p>
+    <div class="tbl-wrap wide stack-table">
+      <table>
+        <thead><tr><th>Where</th><th>Operating systems</th><th>Languages</th><th>Automation and delivery</th><th>Platforms and data</th><th>Where it ran</th></tr></thead>
+        <tbody>
+          <tr><th>Kyndryl</th><td>Red Hat Enterprise Linux</td><td>Ansible, Terraform; operators written in Go</td><td>Ansible, Terraform, Helm, Argo CD, Dell iDRAC</td><td>Red Hat OpenStack, OpenShift, Kubernetes, Ceph, VMware</td><td>Client data centers, AWS</td></tr>
+          <tr><th>IBM</th><td>Red Hat Enterprise Linux</td><td>Bash, Python, Ansible</td><td>Ansible, Red Hat Satellite</td><td>OpenShift, Rook-Ceph</td><td>Client data centers, some air-gapped; Azure Government</td></tr>
+          <tr><th>Axoni</th><td>Linux</td><td>Terraform</td><td>Terraform</td><td>Containerized services</td><td>AWS</td></tr>
+          <tr><th>Tradeweb</th><td>Linux</td><td>JavaScript: Node.js and React</td><td>BMC Control-M, Bitbucket, Bamboo</td><td>Oracle, FIX, Prometheus, Grafana, Splunk, Elasticsearch</td><td>The firm&rsquo;s data centers</td></tr>
+          <tr><th>Fidessa</th><td>Unix: Solaris</td><td>Tcl, Perl</td><td>Monitoring I wrote in Perl</td><td>The Fidessa trading platform, FIX, Db2, UDP market data</td><td>The firm&rsquo;s data centers</td></tr>
+          <tr><th>{{t:company}}</th><td>Linux</td><td>Bash, Python and Ansible by hand; TypeScript and Go through AI coding agents</td><td>Flux, GitHub Actions, Terraform, Ansible Automation Platform</td><td>Kubernetes, Rook-Ceph, Vault, Keycloak, Splunk, local model serving</td><td>On-prem, AWS, Azure, Google Cloud, Cloudflare</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="band-lede">Across IBM and Kyndryl the client estates also included Azure, Google Cloud and IBM mainframe.</p>
+  </div>
+</section>
+
+<section class="band" id="proved">
+  <div class="wrap">
+    <h2>Proved first, then deployed</h2>
+    <p class="band-lede">Alongside every one of those roles I have run a platform of my own, self-hosted since my Fidessa years and Blue Sail Technologies since {{dm:2025-01}}. It is where I learn a technology before a client depends on it.</p>
+{{>proved-first}}
+  </div>
+</section>
+
+<section class="era" id="era-enterprise">
+  <div class="wrap">
+    <h2>Cloud and hybrid cloud: Kyndryl, IBM and Axoni</h2>
+    <p class="era-lede">IBM&rsquo;s managed infrastructure services business became Kyndryl in {{dm:2021-11}}, and I moved with it. The work is OpenShift, OpenStack and automation for large clients, across their data centers and the public clouds, and the escalation bridge when production breaks. Before IBM came a short spell at Axoni, on AWS and nothing else.</p>
+{{jobs:enterprise}}
+  </div>
+</section>
+
+<section class="era" id="era-wall-street">
+  <div class="wrap">
+    <h2>Wall Street: Tradeweb and Fidessa</h2>
+    <p class="era-lede">Fidessa ran hosted trading platforms for brokers. Tradeweb runs electronic markets for bonds, derivatives and ETFs. At both, my job was the same: keep clients connected and trading, and be the person on the phone when they were not.</p>
+{{jobs:wall-street}}
+  </div>
+</section>
+
+<section class="era" id="era-bluesail">
+  <div class="wrap">
+    <h2>Blue Sail Technologies</h2>
+    <p class="era-lede">In {{dm:2025-01}} I founded Blue Sail Technologies, an AI-native company, around the platform where I prove a technology before I deploy it in the enterprise. I run it alongside my full-time role at Kyndryl. Its work has case studies of its own: <a href="/hybrid-cloud/">hybrid cloud</a>, <a href="/platform/">the platform</a>, <a href="/ai-serving/">AI serving</a> and <a href="/operators/">operators</a>.</p>
+{{jobs:bluesail}}
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Certifications</h2>
+    <ul class="cert-list">
+{{certs}}
+    </ul>
+    <p class="more"><a href="/resume/">The resume, on one page</a></p>
+  </div>
+</section>

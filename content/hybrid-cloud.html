@@ -1,0 +1,337 @@
+<!--
+title: Hybrid cloud · {{t:name}}
+description: Hybrid cloud from the start: client data centers joined to AWS, Azure and Google Cloud at IBM and Kyndryl, and a pilot-light disaster-recovery site on AWS that I failed over and back live.
+path: /hybrid-cloud/
+nav: Hybrid cloud
+order: 2
+-->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Hybrid cloud · on-prem and cloud, integrated</p>
+    <h1>Hybrid cloud, from the start.</h1>
+    <p class="lede">Hybrid cloud is integrating on-prem systems with cloud ones so that each does what it is good at. I have done that for enterprise clients at IBM and Kyndryl since {{dm:2019-09}}, across their data centers, AWS, Azure and Google Cloud. {{t:company}}, the company I founded in {{dm:2025-01}}, was built the same way from its first day. This page covers both, and then the piece I can show in full: a pilot-light disaster-recovery site on AWS, failed over and failed back live.</p>
+    <p class="doc-meta">DR site built {{ds:2026-09-04}} to {{d:2026-09-12}} · {{f:dr_cfn_templates}} CloudFormation templates, {{f:dr_tf_stacks}} Terraform stacks, {{f:dr_lambdas}} Lambda handlers · private repositories, shown on request</p>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap doc-grid">
+    <div class="prose">
+
+      <h2 id="summary">Summary</h2>
+      <ul>
+        <li><strong>In the enterprise.</strong> Since {{dy:2019}} at IBM and Kyndryl: OpenShift, OpenStack and automation for regulated clients whose platforms span their own data centers and the public clouds. <a href="/experience/">Experience</a></li>
+        <li><strong>AWS since {{dy:2019}}.</strong> I trained on AWS when my role at Tradeweb ended, then worked only on AWS at Axoni before I joined IBM.</li>
+        <li><strong>At {{t:company}}.</strong> A distributed Kubernetes cluster on-prem through {{dy:2026}}, integrated with AWS, Azure and Google Cloud, with Cloudflare at the edge.</li>
+        <li><strong>The proof.</strong> In {{dm:2026-09}} I built a pilot-light disaster-recovery site on AWS for a live site and moved its real hostname there and back. In the runs I measured, visitors saw a maintenance page for {{f:dr_failover_window_s}} seconds on the way out and {{f:dr_failback_window_s}} seconds on the way back.</li>
+        <li><strong>The point.</strong> Neither side is the answer by itself. The skill is knowing what each is good for, joining them safely, and being able to move a workload from one to the other and back.</li>
+      </ul>
+
+      <h2 id="enterprise">In the enterprise</h2>
+      <p>A client&rsquo;s platform is rarely in one place. These are the shapes I have built and run, newest first. Clients are described, not named.</p>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>Where it ran</th><th>What I built or ran</th><th>At</th></tr></thead>
+          <tbody>
+            <tr><th><span class="tag onprem">On-prem</span> <span class="tag aws">AWS</span></th><td>Compliance and drift detection with Argo CD, running in AWS, for a fleet of OpenShift clusters across several data centers. It replaced manual configuration audits. I automated TLS certificate rotation across the same fleet.</td><td>Kyndryl</td></tr>
+            <tr><th><span class="tag onprem">On-prem</span></th><td>An OpenShift provisioning pipeline in Ansible, Terraform and Helm for a healthcare provider: a control plane on VMware and workers on bare metal. Delivering a cluster took {{fw:ocp_months_before}} months or more, and now takes about an hour. <a href="/experience/#openshift">The story</a></td><td>Kyndryl</td></tr>
+            <tr><th><span class="tag onprem">On-prem</span></th><td>Firmware automation with Ansible and Dell iDRAC across {{f:servers}} servers, in {{f:openstack_clusters}} OpenStack clusters and {{fw:data_centers}} data centers: a private cloud at a financial-services enterprise. <a href="/experience/#firmware">The story</a></td><td>Kyndryl</td></tr>
+            <tr><th><span class="tag">Azure Government</span></th><td>Self-managed OpenShift on virtual machines, provisioned by infrastructure-as-code pipelines I built for a government client.</td><td>IBM</td></tr>
+            <tr><th><span class="tag onprem">On-prem</span> <span class="tag">air-gapped</span></th><td>Red Hat Enterprise Linux patched and upgraded in data centers where nothing can be pulled from the internet, by delivery procedures I wrote.</td><td>IBM</td></tr>
+            <tr><th><span class="tag aws">AWS</span></th><td>Multi-tier VPC environments in Terraform, and containerized services for a trade-clearing ledger, at an early-stage company that ran only on AWS.</td><td>Axoni</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Across IBM and Kyndryl the client estates also included Google Cloud and IBM mainframe. Before {{dy:2019}} came {{fw:years_wall_street}} years of trading platforms in the firms&rsquo; own data centers, on Unix and Linux, where I learned what an outage costs. <a href="/experience/">Experience</a></p>
+
+      <h2 id="map">{{t:company}}, hybrid by design</h2>
+      <p>{{t:company}} is where I prove a technology before I deploy it in the enterprise, so I built it the way a client&rsquo;s platform is built: each environment holds what it is the right place for. These are the parts I can show in detail.</p>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>Where</th><th>What ran there</th><th>Why there</th></tr></thead>
+          <tbody>
+            <tr><th><span class="tag onprem">On-prem</span></th><td>A distributed Kubernetes cluster, through {{dm:2026-12}}: the applications and their databases, secrets, identity, GitOps, observability, and a GPU node serving local models to {{f:gateway_tenants}} tenants. <a href="/platform/">The platform</a></td><td>A GPU with {{f:gpu_memory_gb}} GB of memory at a fixed cost, and every layer mine to understand.</td></tr>
+            <tr><th><span class="tag">Cloudflare</span></th><td>DNS and TLS at the edge, tunnels into both sides, and Workers. One Worker switched the DR site. Another fetched outside web pages on behalf of an application in the cluster, one address at a time and never a private one, so the cluster never connected to an address a user had typed.</td><td>One edge in front of every environment, so where a site runs is a routing decision.</td></tr>
+            <tr><th><span class="tag">Google Cloud</span></th><td>The off-site half of recovery: encrypted backups of the secrets platform and the identity provider in Cloud Storage, every {{fw:backup_hours}} hours. The backup jobs signed in with Workload Identity Federation, so the cluster held no Google key, and their identity could add a backup but neither read nor delete one. <a href="/platform/#layer-backup">Backups</a></td><td>A backup has to live somewhere the platform does not, and where the platform cannot destroy it.</td></tr>
+            <tr><th><span class="tag aws">AWS</span></th><td>The pilot-light DR site below, and Blue Sail&rsquo;s public sites, built from Git with no stored keys. <a href="/how-this-site-runs/">How this site runs</a></td><td>Durable storage by default, identity in place of keys, and capacity by the hour.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="dr">The pilot-light DR site on AWS</h2>
+      <p>In {{dm:2026-09}} I built a disaster-recovery site on AWS for one of Blue Sail&rsquo;s public sites, a Ukrainian language-learning site that ran on the on-prem cluster. It was a good candidate because it was not simple. It had a web tier, a database, a text-to-speech step, content pipelines, an event bus, and a language model behind all of it.</p>
+      <p>I set myself conditions. The site had to fail over on its real hostname, not a test name. It had to fail back, because a move I cannot reverse is a bet and I wanted a procedure. It had to cost close to nothing while it waited. And when it was over, it had to come down cleanly.</p>
+
+      <h3 id="pilot">What pilot light meant here</h3>
+      <p>Pilot light means the core stays lit and the compute does not. Between failovers, AWS held the network, the file system, the message broker, the functions, the state machines and the container images, and no server at all. The server that carries the web tier and the database did not exist until a failover built it from code. That took about {{f:dr_build_minutes}} minutes, and the site kept serving on-prem while it happened.</p>
+
+      <div class="dg-scroll wide">
+        <svg class="dg" viewBox="0 0 760 362" role="img" aria-labelledby="hy-title hy-desc" data-source="diagram">
+          <title id="hy-title">The DR site: the core on AWS, the primary and the model on-prem</title>
+          <desc id="hy-desc">A visitor reaches Cloudflare, where a Worker decides which side answers. In normal service the Worker passes the visitor to the on-prem Kubernetes cluster. In a failover it sends the visitor to AWS, where an EC2 server built at failover runs the web tier and the database, Lambda runs text-to-speech and pipeline steps, Step Functions runs the pipelines, Amazon MQ is the event bus, EFS holds the speech cache, and S3 and ECR hold the recovery seed and the container images. Calls to the language model go from AWS through a Cloudflare tunnel to the GPU node on-prem. The on-prem side sends a recovery seed to S3.</desc>
+          <defs>
+            <marker id="hy-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow" d="M0 0L8 4L0 8z"/></marker>
+            <marker id="hy-arr-live" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow live" d="M0 0L8 4L0 8z"/></marker>
+          </defs>
+
+          <rect class="dg-box" x="16" y="16" width="100" height="56" rx="10"/>
+          <text class="dg-head mid" x="66" y="40">Visitor</text>
+          <text class="dg-small mid" x="66" y="58">browser</text>
+          <path class="dg-line" d="M116 44H166" marker-end="url(#hy-arr)"/>
+          <rect class="dg-box" x="170" y="16" width="216" height="56" rx="10"/>
+          <text class="dg-head mid" x="278" y="40">Cloudflare</text>
+          <text class="dg-small mid" x="278" y="58">DNS, TLS, the Worker switch</text>
+
+          <path class="dg-line live" d="M210 72V116" marker-end="url(#hy-arr-live)"/>
+          <text class="dg-small" x="222" y="98">failover</text>
+          <path class="dg-line" d="M386 44H650V116" marker-end="url(#hy-arr)"/>
+          <text class="dg-small mid" x="518" y="36">normal service, and failback</text>
+
+          <rect class="dg-zone" x="16" y="120" width="420" height="228" rx="14"/>
+          <text class="dg-zone-label" x="30" y="141">AWS · the DR site</text>
+          <rect class="dg-box hot" x="30" y="152" width="192" height="64" rx="10"/>
+          <text class="dg-head" x="44" y="174">EC2, built at failover</text>
+          <text class="dg-small" x="44" y="191">web tier</text>
+          <text class="dg-small" x="44" y="206">database in a container</text>
+          <rect class="dg-box" x="230" y="152" width="192" height="64" rx="10"/>
+          <text class="dg-head" x="244" y="174">Lambda</text>
+          <text class="dg-small" x="244" y="191">text-to-speech</text>
+          <text class="dg-small" x="244" y="206">pipeline steps</text>
+          <rect class="dg-box" x="30" y="226" width="124" height="56" rx="10"/>
+          <text class="dg-head" x="40" y="249">Step Functions</text>
+          <text class="dg-small" x="40" y="267">pipelines</text>
+          <rect class="dg-box" x="164" y="226" width="124" height="56" rx="10"/>
+          <text class="dg-head" x="176" y="249">Amazon MQ</text>
+          <text class="dg-small" x="176" y="267">event bus</text>
+          <rect class="dg-box" x="298" y="226" width="124" height="56" rx="10"/>
+          <text class="dg-head" x="310" y="249">EFS</text>
+          <text class="dg-small" x="310" y="267">speech cache</text>
+          <rect class="dg-box" x="30" y="292" width="392" height="42" rx="10"/>
+          <text class="dg-head" x="44" y="318">S3 and ECR</text>
+          <text class="dg-small" x="150" y="318">recovery seed, container images</text>
+
+          <rect class="dg-zone" x="556" y="120" width="188" height="228" rx="14"/>
+          <text class="dg-zone-label" x="570" y="141">On-prem · the primary</text>
+          <rect class="dg-box hot" x="568" y="152" width="164" height="64" rx="10"/>
+          <text class="dg-head" x="580" y="174">GPU node</text>
+          <text class="dg-small" x="580" y="191">the language model</text>
+          <text class="dg-small" x="580" y="206">stayed here</text>
+          <rect class="dg-box" x="568" y="226" width="164" height="56" rx="10"/>
+          <text class="dg-head" x="580" y="249">Kubernetes cluster</text>
+          <text class="dg-small" x="580" y="267">the site&rsquo;s primary</text>
+
+          <path class="dg-line live dash" d="M422 184H564" marker-end="url(#hy-arr-live)"/>
+          <text class="dg-small mid" x="496" y="174">model calls</text>
+          <text class="dg-small mid" x="496" y="202">by tunnel</text>
+          <path class="dg-line dash" d="M650 282V313H426" marker-end="url(#hy-arr)"/>
+          <text class="dg-small mid" x="496" y="331">recovery seed</text>
+        </svg>
+      </div>
+
+      <h3 id="moved">What ran where</h3>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>Piece</th><th>Where</th><th>Why there</th></tr></thead>
+          <tbody>
+            <tr><th>Web tier and database</th><td><span class="tag aws">AWS</span> EC2</td><td>One small Graviton instance, built from code at each failover and removed after each failback. The database ran in a container on it, because it held {{f:dr_db_mb}} MB and a managed database has a minimum price. For a production database of any size I would use the managed one.</td></tr>
+            <tr><th>Text-to-speech</th><td><span class="tag aws">AWS</span> Lambda</td><td>A container image of {{f:dr_tts_image_gb}} GB, about half its first size once the GPU libraries came out. I measured its cold start offline before deploying anything, at {{f:dr_tts_cold_start_s}} seconds on faster cores than Lambda provides, and planned for several times that.</td></tr>
+            <tr><th>Content pipelines</th><td><span class="tag aws">AWS</span> Step Functions</td><td>{{Fw:dr_state_machines}} state machines over the Lambda handlers. Each step, retry and failure shows up in one place.</td></tr>
+            <tr><th>Event bus</th><td><span class="tag aws">AWS</span> Amazon MQ</td><td>A managed broker in a private subnet, read by a function through private endpoints. It was the most expensive piece by the hour.</td></tr>
+            <tr><th>Speech cache</th><td><span class="tag aws">AWS</span> EFS</td><td>A file system that the server and the functions could both mount.</td></tr>
+            <tr><th>Recovery seed and images</th><td><span class="tag aws">AWS</span> S3 and ECR</td><td>A database dump, the speech cache and the build, sent from on-prem. It is what an unplanned failover restores from.</td></tr>
+            <tr><th>The language model</th><td><span class="tag onprem">On-prem</span> GPU node</td><td>A GPU instance was priced at {{f:dr_gpu_week_low}} to {{f:dr_gpu_week_high}} a week. The model stayed on the GPU node it already ran on, and AWS reached it through a tunnel.</td></tr>
+            <tr><th>The primary site</th><td><span class="tag onprem">On-prem</span> Kubernetes</td><td>During a failover it was frozen, not removed. It was the way back.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="join">Joining the two sides</h3>
+      <p>There was no VPN and no dedicated line. Everything crossed Cloudflare. One tunnel carried visitors into AWS. A second carried model calls from AWS back to the GPU node on-prem, and that one was closed to people: it accepted a single machine identity, and the same call without it was refused. I checked both halves of that before I relied on it.</p>
+      <p>The identity I deployed with carried explicit denies as well: one region, one instance class, no NAT gateway, no load balancer. I proved the denies with dry runs before I built anything, so a mistake in the code could not become a bill.</p>
+
+      <h3 id="failover">Failover and failback</h3>
+      <p>Each direction is one run of a console I wrote for it. It drives the same guarded commands I would type, in an order the test suite enforces, and it reports what a visitor saw.</p>
+      <p><strong>Failover, on-prem to AWS.</strong></p>
+      <ol>
+        <li>Check both sides: the account and region, the state files, the stacks, and that production is being served on-prem.</li>
+        <li>Build the server from code and wait for it to report ready. The site is still serving on-prem.</li>
+        <li>Check the AWS side on a preview name.</li>
+        <li>Only now, put up the maintenance page. The window a visitor sees is the copy and the switch, and nothing else.</li>
+        <li>Freeze the on-prem web tier, as late as possible. Its data stays where it is.</li>
+        <li>Copy the database and the speech cache. Restore into a fresh database, compare the row count of every table, then swap by rename.</li>
+        <li>Run the full health checks on AWS, then switch the route. The same change takes the maintenance page down.</li>
+        <li>Watch what visitors get, without any bypass, before calling it done.</li>
+      </ol>
+      <p><strong>Failback, AWS to on-prem.</strong> The same in reverse. The maintenance page goes up, the AWS web tier stops and a safety dump is taken. The database and the speech cache are copied back, restored beside the live database, compared table by table and swapped by rename. The on-prem web tier comes up and passes its health checks, the route switches, and only then is the server on AWS removed. That last step refuses to run while the route still points at AWS.</p>
+      <p>The rules behind the order are asserted by tests. Nothing destructive runs before the maintenance page is verified. Every route change depends on a health check of the side it points to. Every delete depends on both copies having been verified. A row count that does not match is never retried automatically: the run stops and asks. If a run is aborted, the steps already taken are undone in reverse, so the page comes down and on-prem is unfrozen.</p>
+
+      <h3 id="switch">The switch</h3>
+      <p>The first design switched by changing a DNS record. I rehearsed it on a preview name, in both directions, twice. It worked, but Cloudflare took between {{f:cf_reroute_min}} and {{f:cf_reroute_max}} seconds to re-route a proxied record, not the minute the plan assumed, and a visitor would have seen errors for that long.</p>
+      <p>The next day I put a Worker at the edge in front of the hostname. It has a mode for each case: pass through to on-prem, re-address every request to AWS, or serve the maintenance page. Changing the mode is a re-upload that takes effect in about {{f:dr_worker_switch_s}} seconds, and the DNS record never changes. Health endpoints pass through the Worker untouched, so a maintenance page can never pose as a healthy site. If the Worker cannot tell which mode it is in, it serves the maintenance page.</p>
+      <p>I did not run it once. Cloudflare&rsquo;s version history for that Worker shows {{f:dr_worker_uploads}} uploads over {{fw:dr_switch_days}} days, each one a change of mode.</p>
+
+      <h3 id="results">What it showed</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Measured</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><th>Foundation stacks, from nothing</th><td>About {{f:dr_stack_minutes}} minutes</td></tr>
+            <tr><th>Server built from code and ready</th><td>About {{f:dr_build_minutes}} minutes, with the site still serving on-prem</td></tr>
+            <tr><th>Failover, start to finish</th><td>About {{f:dr_failover_minutes}} minutes</td></tr>
+            <tr><th>Maintenance page during failover</th><td>{{f:dr_failover_window_s}} seconds</td></tr>
+            <tr><th>Failback, start to finish</th><td>About {{f:dr_failback_minutes}} minutes</td></tr>
+            <tr><th>Maintenance page during failback</th><td>{{f:dr_failback_window_s}} seconds</td></tr>
+            <tr><th>Route change with the Worker</th><td>About {{f:dr_worker_switch_s}} seconds</td></tr>
+            <tr><th>Route change with a DNS record</th><td>{{f:cf_reroute_min}} to {{f:cf_reroute_max}} seconds</td></tr>
+            <tr><th>Data after the copy</th><td>All {{f:dr_tables}} tables with equal row counts</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The timings are from the runs of {{d:2026-09-06}}, on the live account and the real edge. Some later runs held the page up for longer.</p>
+      <ul>
+        <li><strong>It was demonstrated live.</strong> I ran the failover and the failback live, on the site&rsquo;s real hostname, from one console that showed both sides and the edge as it went.</li>
+        <li><strong>The way back worked.</strong> That mattered more to me than the way out. The on-prem side was never the thing at risk, because it was frozen and kept, not replaced.</li>
+        <li><strong>The AWS side came down cleanly.</strong> I took it down on {{d:2026-09-12}}. Afterwards none of its functions, state machines, instances or parameters were left. The code stays as the recipe to build it again.</li>
+      </ul>
+
+      <h3 id="limits">What it did not prove</h3>
+      <ul>
+        <li><strong>The moves I ran were planned ones.</strong> I started each of them, and the console checked the destination before it changed the route. Nothing failed over by itself, and I did not build that.</li>
+        <li><strong>The unplanned path was built, not run for real.</strong> It restores the site on AWS from the recovery seed with nothing on-prem reachable, from a shell in the AWS console. No run of it against a real outage is on record, so I quote no recovery time for it.</li>
+        <li><strong>The data was copied, not replicated.</strong> In a planned move nothing is lost, because the source is frozen first. In an unplanned one the data is as old as the last seed, and the restore refuses a seed older than {{f:dr_seed_max_hours}} hours unless I override it. That suited a site of this size. A system of record needs replication.</li>
+        <li><strong>The model had no second site.</strong> The unplanned restore is checked without the model, because the model lived on-prem. With on-prem unreachable the site would have served what it already had, and anything that needed the model would have waited.</li>
+        <li><strong>The tests were not all green at the end.</strong> At its last commit the automation had {{f:dr_tests}} tests and {{f:dr_tests_failing}} of them were failing, all in the console&rsquo;s simulator and command-line tests.</li>
+      </ul>
+
+      <h3 id="wrong">What went wrong</h3>
+      <ul>
+        <li><strong>The first plan had the topology wrong.</strong> It described the switch as moving a tunnel. Checked against Cloudflare&rsquo;s API, production was a proxied record, and I rewrote the cutover for what was really there.</li>
+        <li><strong>A stack failed twice before it stood.</strong> The private endpoints completed on the third attempt. One rule description held a character the service rejects, and endpoints with private DNS cannot be created again until the old ones have finished deleting.</li>
+        <li><strong>A broker is not something to start on demand.</strong> It took about {{f:dr_mq_minutes}} minutes to come up, which is why the pilot light kept it lit. In the first design it existed only inside a window budgeted at {{f:dr_mq_window_hours}} hours.</li>
+        <li><strong>A packaging mistake stopped the fan-out.</strong> The function that publishes to the broker crashed on a missing module, because its library had been packaged without that library&rsquo;s own dependencies. Fixed, rebuilt and applied the same day.</li>
+        <li><strong>A metric misled me.</strong> One bad message showed {{f:dr_redelivered}} redeliveries, far more than the broker&rsquo;s limit, because each poller connection keeps its own count. The message did reach the dead-letter queue.</li>
+        <li><strong>One GPU does not queue politely.</strong> Several generations started at once, queued on the single GPU and timed out. The pipeline marked them failed, correctly, and I ran them one at a time. A few days later the same contention took the GPU node down, and <a href="/ai-serving/">the gateway</a> I built that week is the answer to it.</li>
+        <li><strong>Deleting is slow, and the order matters.</strong> Functions inside a VPC leave network interfaces behind for many minutes, and nothing that depends on them can be deleted until they are gone. The teardown waits for them and then checks that nothing is left.</li>
+      </ul>
+
+      <h3 id="tradeoffs">Trade-offs I would defend</h3>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>Decision</th><th>What I chose</th><th>Why, and when I would choose otherwise</th></tr></thead>
+          <tbody>
+            <tr><th>Message bus</th><td>Amazon MQ</td><td>A broker is the right answer when the protocol is fixed, when broker semantics matter, or when an existing broker estate is being migrated. For plain fan-out to functions, SQS is the default: it would have cost nothing at this volume and needed no networking. I kept an SQS module beside the broker, undeployed, for the comparison.</td></tr>
+            <tr><th>Files</th><td>EFS</td><td>The site serves audio from disk and the function writes each file with an atomic rename, which object storage does not have. S3 wins for large objects, lifecycle rules and a CDN.</td></tr>
+            <tr><th>Database</th><td>Postgres in a container</td><td>{{f:dr_db_mb}} MB and one writer. A managed database buys backups, patching and a second zone, and for production I would pay for them.</td></tr>
+            <tr><th>Network</th><td>No NAT gateway</td><td>The private tier never needed the internet. Models were baked into the image, storage was reached through a gateway endpoint, and the private route table had no default route at all.</td></tr>
+            <tr><th>Workflows</th><td>Step Functions, Standard</td><td>Model calls ran for tens of seconds, with retries and a circuit-breaker wait, and Standard keeps the full history of each one. Express suits short workflows at high volume.</td></tr>
+            <tr><th>The switch</th><td>A Worker at the edge</td><td>Seconds, not minutes, and the page comes down with the same change that moves the traffic. It is one more thing that has to be right, and a Worker cannot undo a move that was made in DNS.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="resilience">Resilience in the code</h3>
+      <ul>
+        <li>Retries with exponential backoff and full jitter, bounded by the time the function has left.</li>
+        <li>A circuit breaker whose state lives in one parameter, so it is shared across cold starts.</li>
+        <li>At-least-once delivery from the broker, with consumers made idempotent by deterministic execution names and unique keys in the database, and a dead-letter queue for a message that cannot be processed.</li>
+        <li>Model responses streamed, so bytes keep flowing through the edge&rsquo;s timeout.</li>
+        <li>A canary through the real edge on a schedule, and typed errors that the pipelines match on by name.</li>
+      </ul>
+
+      <h3 id="split">Who owns what</h3>
+      <p>The build set a split I have used since. CloudFormation owns the long-lived things that should never drift: there, the network, its access rules, the file system and the budget. Terraform owns what follows code: images, functions, state machines, the server&rsquo;s start-up script, and anything meant to be short-lived, like the broker. It came to {{fw:dr_cfn_templates}} templates, {{fw:dr_tf_stacks}} Terraform stacks and {{fw:dr_tf_modules}} modules. <a href="/how-this-site-runs/">This site</a> is built on the same split.</p>
+
+      <h3 id="cost">Cost was a design input</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>State</th><th>Cost, approximately</th></tr></thead>
+          <tbody>
+            <tr><th>One server, no broker</th><td>{{f:dr_day_cost}} a day</td></tr>
+            <tr><th>Everything running, with the broker and its private endpoints</th><td>{{f:dr_full_day_cost}} a day, measured</td></tr>
+            <tr><th>Pilot light: the platform kept, no server</th><td>{{f:dr_pilot_day_cost}} a day</td></tr>
+            <tr><th>Torn down, keeping only the images, the seed and the bucket</th><td>{{f:dr_cold_month_cost}} a month</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The bill had layers of control. The first was the explicit denies on the identity I deployed with. The second was a cost check of its own, every {{fw:dr_guard_hours}} hours: it failed hard on anything I had ruled out and stopped the server once it was past the expiry date in its tags. The third was a budget of {{f:dr_budget}} as the safety net. Every resource carried an expiry tag from the first apply.</p>
+      <p>What I did not buy mattered as much: no NAT gateway, no load balancer, no API gateway or CDN in the streaming path, no GPU instance and no managed database. Each of those is the right answer somewhere. None of them was the right answer for a site of this size.</p>
+
+      <h2 id="rules">The rules I build by on AWS</h2>
+      <ul>
+        <li><strong>Nothing that matters lives in one place.</strong> State goes in storage that is durable by design, and servers hold none of it.</li>
+        <li><strong>Servers are replaceable, and replaced on purpose.</strong> The server behind this page configures itself from Git. It is replaced every {{fw:host_max_days}} days, whether or not anything is wrong with it.</li>
+        <li><strong>No stored keys.</strong> Deploys prove who they are with OIDC and receive credentials that expire within the hour.</li>
+        <li><strong>The rebuild is rehearsed, and the result is published.</strong> {{#if drill_done}}I terminated the server on {{t:drill_date}} and it was serving again in {{f:rebuild_minutes}} minutes.{{/if}}{{#unless drill_done}}The first timed drill is the next thing I will add to this page.{{/unless}}</li>
+        <li><strong>The way back is built before the way out.</strong> A move goes ahead when its reverse has been run.</li>
+        <li><strong>The smallest thing goes first.</strong> This site runs on one small server for {{f:site_month}} a month, and proves the patterns before anything larger depends on them.</li>
+      </ul>
+
+      <h2 id="compare">What each side is good for</h2>
+      <div class="cols">
+        <div>
+          <h3>On-prem</h3>
+          <ul>
+            <li>It shows you the real failure modes of a distributed system: quorum, drains, slow disks, a node that does not come back.</li>
+            <li>A GPU with {{f:gpu_memory_gb}} GB of memory at a fixed cost, which is why the model stayed there.</li>
+            <li>Every layer is yours to understand. There is no managed service to hide behind.</li>
+            <li>You also own every single point of failure, from the power to the drives. <a href="/platform/#decisions">What I would change</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Cloud</h3>
+          <ul>
+            <li>Durable storage is the default, so a server can hold nothing and be thrown away.</li>
+            <li>Identity replaces keys: a role for each job, and nothing to leak.</li>
+            <li>Capacity for a day or an hour, which is what makes a pilot light affordable.</li>
+            <li>The bill follows what runs. That needs a budget, an alarm and the habit of tearing things down.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2 id="status">Where it stands</h2>
+      <div class="tbl-wrap wide">
+        <table>
+          <thead><tr><th>Step</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><th>Build a pilot-light DR site on AWS and fail a live site over and back</th><td>Done, {{dm:2026-09}}</td></tr>
+            <tr><th>Serve this site from AWS, built from Git with no stored credentials</th><td>{{#if site_live}}Done{{/if}}{{#unless site_live}}In progress{{/unless}}</td></tr>
+            <tr><th>Publish the infrastructure repository</th><td>{{#if infra_repo_public}}<a href="{{t:infra_repo}}" rel="noopener">Done</a>{{/if}}{{#unless infra_repo_public}}After my review{{/unless}}</td></tr>
+            <tr><th>Terminate the server, time the replacement, publish the number</th><td>{{#if drill_done}}Done: {{f:rebuild_minutes}} minutes{{/if}}{{#unless drill_done}}Next{{/unless}}</td></tr>
+            <tr><th>Keep every piece of state in durable storage, with a restore that has been run</th><td>A standing rule</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+    <aside class="rail" aria-label="At a glance">
+      <h2>At a glance</h2>
+      <dl class="glance">
+        <div><dt>Enterprise hybrid cloud</dt><dd>Since {{dy:2019}}</dd></div>
+        <div><dt>AWS</dt><dd>Since {{dy:2019}}</dd></div>
+        <div><dt>DR site</dt><dd>{{dm:2026-09}}</dd></div>
+        <div><dt>Page up, failover</dt><dd>{{f:dr_failover_window_s}} seconds</dd></div>
+        <div><dt>Page up, failback</dt><dd>{{f:dr_failback_window_s}} seconds</dd></div>
+        <div><dt>Model during it</dt><dd>On-prem GPU</dd></div>
+        <div><dt>Pilot light, a day</dt><dd>{{f:dr_pilot_day_cost}}</dd></div>
+      </dl>
+      <h2>On this page</h2>
+      <ul class="toc">
+        <li><a href="#summary">Summary</a></li>
+        <li><a href="#enterprise">In the enterprise</a></li>
+        <li><a href="#map">Hybrid by design</a></li>
+        <li><a href="#dr">The pilot-light DR site</a></li>
+        <li><a href="#moved">What ran where</a></li>
+        <li><a href="#failover">Failover and failback</a></li>
+        <li><a href="#switch">The switch</a></li>
+        <li><a href="#results">What it showed</a></li>
+        <li><a href="#limits">What it did not prove</a></li>
+        <li><a href="#wrong">What went wrong</a></li>
+        <li><a href="#tradeoffs">Trade-offs</a></li>
+        <li><a href="#cost">Cost</a></li>
+        <li><a href="#rules">The rules on AWS</a></li>
+        <li><a href="#compare">On-prem and cloud</a></li>
+        <li><a href="#status">Where it stands</a></li>
+      </ul>
+    </aside>
+  </div>
+</div>
