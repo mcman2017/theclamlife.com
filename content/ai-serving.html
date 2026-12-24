@@ -115,7 +115,7 @@ order: 4
       </ul>
 
       <h2 id="guard">Guardrails on a public assistant</h2>
-      <p>The public tenant with the most to lose was ask-amac.com, an assistant for visitors to New York that answered in the visitor&rsquo;s own language, on models I hosted. Anyone on the internet could type into it, so it had defences of its own in front of the gateway.</p>
+      <p>The public tenant with the most to lose was ask-amac.com, an assistant for visitors to New York that answered in the visitor&rsquo;s own language, on models I hosted. Anyone on the internet could type into it, so it had defenses of its own in front of the gateway.</p>
       <ul>
         <li><strong>A guard proxy.</strong> It authenticates the application, enforces its own list of allowed models before any call goes upstream, clamps the length of an answer, and wraps the safety classifier, Llama Guard, behind one route. It has {{f:proxy_tests}} tests of its own.</li>
         <li><strong>{{Fw:guard_policies}} written policies.</strong> Prompt injection, disclosure of infrastructure, disclosure of credentials, staying on topic, and injection through fetched web pages. They are plain files, deployed as configuration.</li>

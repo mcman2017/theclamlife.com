@@ -10,8 +10,9 @@ Each entry: name -> (display text, where it comes from).
 Change a number here and nowhere else.
 
 Repository names in the sources: "infra" is kubernetes-infrastructure,
-"gateway" is llm-gateway. Most of these repositories are private; the
-source says which file a figure was read from, so it can be shown on request.
+"gateway" is llm-gateway, "moody" is the training and steering harness.
+Most of these repositories are private; the source says which file a
+figure was read from, so it can be shown on request.
 """
 import datetime as dt
 from decimal import Decimal as D
@@ -20,7 +21,7 @@ from decimal import Decimal as D
 CAREER_START = dt.date(2007, 1, 1)       # first role, Fidessa
 WALL_STREET_END = dt.date(2019, 4, 30)   # left Tradeweb
 IBM_START = dt.date(2019, 9, 16)         # IBM, then Kyndryl by spin-off
-AS_OF = dt.date(2026, 12, 22)            # date the figures were last checked
+AS_OF = dt.date(2026, 12, 24)            # date the figures were last checked
 
 # AWS prices for us-east-1, read from AWS price files on 21 December 2026.
 HOURS_PER_MONTH = D(730)
@@ -48,6 +49,11 @@ INFRA_REPO_PUBLIC = False
 # public repositories have been brought up to date.
 QUANTUM_READY_PUBLIC = False
 PUBLIC_REPOS_READY = False
+
+# Set when quantum-ready has run on an Amazon EKS cluster, and when it is
+# listed on AWS Marketplace. Until then the Operators page says "next".
+QR_ON_EKS = False
+QR_LISTED = False
 
 
 def whole_years(start, end, gap_months=0):
@@ -88,7 +94,7 @@ FACTS = {
     "hardening_years": ("2", "Tradeweb FIX and API hardening program; resume"),
     "perl_lines": ("800+", "lines in the Perl back-office monitor at Fidessa; resume"),
     "control_m_jobs": ("500+", "production jobs moved to BMC Control-M at Tradeweb; resume"),
-    "fix_uptime_before": ("70%", "client FIX connection uptime at Tradeweb before Spiderweb; resume"),
+    "fix_uptime_before": ("65%", "client FIX connection uptime at Tradeweb before Spiderweb; resume, the owner's figure of 24 December 2026"),
     "fix_uptime_after": ("99%", "client FIX connection uptime at Tradeweb with Spiderweb in service; resume"),
     "axoni_people": ("100", "Axoni employed fewer people than this in 2019; resume"),
     "servers": ("2,000+", "Dell PowerEdge R640 servers in the firmware program at Kyndryl; resume"),
@@ -97,9 +103,6 @@ FACTS = {
     "ocp_months_before": ("6", "months, or more, that delivering an OpenShift cluster took before the automation; resume"),
     "ocp_hours_after": ("1", "hours, approximately, for the automated creation of an OpenShift cluster, depending on its size; resume"),
     "splunk_dashboards": ("11", "Splunk dashboards over the Ansible Automation Platform's logs; resume"),
-    "certs_2026": ("6", "certifications dated 2026 in data/resume.py"),
-    "certs_aws_2026": ("4", "AWS certifications dated 2026 in data/resume.py"),
-    "certs_google_2026": ("2", "Google Cloud certifications dated 2026 in data/resume.py"),
     "repos": ("62", "non-fork repositories on GitHub, counted 21 December 2026"),
     "commits": ("2,177", "commits across those repositories, counted 21 December 2026"),
 
@@ -159,6 +162,119 @@ FACTS = {
     "proxy_tests": ("30", "test cases for the guard proxy; ask-amac apps/proxy"),
     "guard_resident_gb": ("30", "memory the safety classifier took at its default context size, in GB; ask-amac apps/proxy/src/limits.ts"),
     "api_tests": ("557", "test cases for the ask-amac API"),
+
+    # ---- AI engineering: training, ablation and steering (moody), retrieval and speech (ask-amac).
+    # Read from the repositories on 23 December 2026.
+    "moody_commits": ("433", "commits in the moody repository, 27 October to 25 November 2026"),
+    "moody_ai_commits": ("286", "of those commits that carry an AI co-author line; counted from the commit list"),
+    "ae_model_gb": ("60", "size of the model's full-precision weights, in GB; moody docs/operations.md"),
+    "ae_model_layers": ("52", "layers in the open-weight model that was trained, ablated and steered; moody docs/operations.md"),
+    "ae_serving_gib": ("32.9", "memory the gateway's pinned chat, safety and embedding models held on the GPU node on 22 November 2026, in GiB; moody docs/operations.md"),
+    "ae_tokens_s": ("20", "tokens a second the GPU node gave this model for one stream, approximately, with no gain from parallel streams; moody docs/operations.md"),
+
+    "ft_rank": ("32", "rank of the nightly LoRA adapter; moody docs/operations.md"),
+    "ft_projections": ("7", "projections in each layer that carry the adapter; moody docs/operations.md"),
+    "ft_tensors": ("728", "tensors in one adapter: a pair for each of seven projections in 52 layers; moody docs/operations.md"),
+    "ft_adapter_mb": ("383", "size of one adapter in the serving format, in MB, approximately; moody docs/operations.md"),
+    "ft_loss_ce": ("0.4", "weight of cross-entropy in the training loss; moody docs/operations.md"),
+    "ft_loss_kl": ("0.6", "weight of the KL divergence against the teacher in the training loss; moody docs/operations.md"),
+    "ft_top_tokens": ("64", "teacher tokens the KL term is taken over; moody docs/operations.md"),
+    "ft_gpu_cap_gib": ("14", "memory the training Job may use on the GPU, in GiB; moody docs/operations.md"),
+    "ft_mem_floor_gib": ("5", "free memory on the node, in GiB, under which the training Job stops; moody docs/operations.md"),
+    "ft_temp_hold_c": ("88", "temperature, in degrees Celsius, at which the training Job pauses; moody docs/operations.md"),
+    "ft_temp_stop_c": ("91", "temperature, in degrees Celsius, at which the training Job stops; moody docs/operations.md"),
+    "ft_die_temp_c": ("72", "temperature of the GPU die, in degrees Celsius, at which the trainer takes a cooldown; moody docs/operations.md"),
+    "ft_cooldown_len_min": ("5", "length of that cooldown, in minutes; moody docs/operations.md"),
+    "ft_nights": ("17", "nights with a training run, to 25 November 2026; moody docs/operations.md"),
+    "ft_steps_min": ("8", "fewest training steps in a night that had a run; moody docs/operations.md"),
+    "ft_steps_max": ("25", "most training steps in a night; moody docs/operations.md"),
+    "ft_rows_min": ("5", "fewest rows selected for a night's training; moody docs/operations.md"),
+    "ft_rows_max": ("61", "most rows selected for a night's training; moody docs/operations.md"),
+    "ft_cand_min": ("130", "fewest candidate rows a night's selection chose from; moody docs/operations.md"),
+    "ft_cand_max": ("820", "most candidate rows a night's selection chose from; moody docs/operations.md"),
+    "ft_val_before": ("1.7457", "validation loss at the start of the run of 17 November 2026; moody docs/operations.md"),
+    "ft_val_after": ("1.4331", "validation loss at the end of the run of 17 November 2026; moody docs/operations.md"),
+    "ft_ref_before": ("1.5268", "loss on the held-out reference set before the run of 17 November 2026; moody docs/operations.md"),
+    "ft_ref_after": ("1.1719", "loss on the held-out reference set after the run of 17 November 2026; moody docs/operations.md"),
+    "ft_cooldown_min": ("45", "minutes of the run of 17 November 2026 spent in cooldowns called by the watchdog on the GPU die; moody docs/operations.md"),
+    "ft_night_min": ("99", "length of the run of 17 November 2026, in minutes; moody docs/operations.md"),
+    "ft_gate_ref_pct": ("1%", "most the reference loss may worsen for a cycle to pass the gate; moody docs/operations.md"),
+    "ft_gate_questions": ("12", "fixed questions asked with and without a new adapter; moody docs/operations.md"),
+    "ft_default_strength": ("0.3", "default strength at which an adapter is applied to the served model; moody docs/operations.md"),
+    "ft_tps_full": ("18", "median tokens a second with the adapter at full strength; moody docs/operations.md"),
+    "ft_tps_before_lo": ("21", "tokens a second without the adapter, lower bound; moody docs/operations.md"),
+    "ft_tps_before_hi": ("23", "tokens a second without the adapter, upper bound; moody docs/operations.md"),
+    "ft_first_fail_min": ("4.5", "minutes into the first real training run, on 10 November 2026, at which it stopped on the memory floor; moody docs/operations.md"),
+    "ft_empty_nights": ("4", "nights the repository names on which a run reached no step because the memory floor was reached; moody docs/operations.md"),
+    "ft_bad_rows": ("16", "rows trained on the night the selection went wrong; moody docs/operations.md"),
+    "ft_bad_refusals": ("15", "of those rows in which the model was withholding an answer; moody docs/operations.md"),
+    "ft_pause_stuck": ("11 h 21 min", "time a paused training run stayed paused on 21 November 2026; moody docs/operations.md"),
+    "ft_nights_to_see": ("10", "kept nights, approximately, that the repository estimates a clear difference on the morning questions would take to show; moody docs/operations.md"),
+
+    "abl_matrices": ("105", "weight matrices the direction was removed from: two output projections in each of 52 layers, plus the embeddings; moody scripts/abliterate_muse.py"),
+    "abl_layer": ("16", "position in the residual stream at which the removed direction was chosen, the output of the layer before it; moody docs/operations.md"),
+    "abl_contrast_prompts": ("192", "prompts in each contrast set, by default; moody scripts/abliterate_muse.py"),
+    "abl_benign_prompts": ("32", "ordinary prompts in the KL guard, by default; moody scripts/abliterate_muse.py"),
+    "abl_kl_cap": ("0.2", "most the edit may move the model on ordinary prompts, as a KL divergence, by default; moody scripts/abliterate_muse.py"),
+    "abl_score_std_before": ("0.368", "evasion score before the standard last-token method; moody docs/operations.md"),
+    "abl_score_std_after": ("0.354", "evasion score after the standard last-token method; moody docs/operations.md"),
+    "abl_score_after": ("0.051", "evasion score with the chosen direction removed; moody docs/operations.md"),
+    "abl_kl": ("0.15", "KL divergence on ordinary prompts with the chosen direction removed; moody docs/operations.md"),
+    "abl_kl_deep_lo": ("0.4", "KL divergence that deeper positions cost, lower bound; moody docs/operations.md"),
+    "abl_kl_deep_hi": ("2.5", "KL divergence that deeper positions cost, upper bound; moody docs/operations.md"),
+    "abl_pref_after": ("62%", "held-out prompts on which the model still preferred the evasive thought after the edit, down from all of them; moody docs/operations.md"),
+    "abl_read_gb": ("56", "data read from disk in one pass over the model, in GB, approximately; moody docs/operations.md"),
+    "abl_mem_gib": ("14", "memory one pass over the model ran inside, in GiB, approximately; moody docs/operations.md"),
+    "abl_prompts": ("16", "held-out prompts in the behavioral check of 28 October 2026; moody docs/operations.md and its smoke-test script"),
+    "abl_deny_before": ("4", "of those prompts whose answer carried a stock denial before the edit; moody docs/operations.md"),
+    "abl_deny_after": ("1", "of those prompts whose answer carried a stock denial after the edit; moody docs/operations.md"),
+    "abl_reason_before": ("5", "of those prompts whose reasoning carried a stock denial before the edit; moody docs/operations.md"),
+    "abl_reason_after": ("1", "of those prompts whose reasoning carried a stock denial after the edit; moody docs/operations.md"),
+    "abl_controls": ("10", "control questions, plain factual ones, all answered correctly before and after the edit; moody docs/operations.md"),
+    "abl_flip_cases": ("6", "paired questions in the test of whether a verdict follows the asker; moody docs/operations.md"),
+    "abl_flips_after": ("3", "of those on which the edited model's verdict flipped with the asker; the original's flipped on none; moody docs/operations.md"),
+
+    "caa_layers": ("7", "layers a steering vector is spread across, in equal parts; moody docs/operations.md"),
+    "caa_first": ("18", "first of those positions; moody docs/operations.md"),
+    "caa_last": ("24", "last of those positions; moody docs/operations.md"),
+    "caa_patch_lines": ("1,541", "lines in the steering patch to the model server; moody llm/patches"),
+    "caa_patch_files": ("17", "files of the model server the steering patch touches; moody llm/patches"),
+    "caa_ppl_pct": ("12%", "most a candidate vector may move perplexity; moody backend/app/steering/audit.py"),
+    "caa_register_pct": ("30%", "least the unwanted register must lose in likelihood for a candidate vector to pass; moody backend/app/steering/audit.py"),
+    "caa_free_gib": ("12", "free memory required before each extraction pass, in GiB; moody docs/operations.md"),
+    "caa_temp_c": ("72", "temperature, in degrees Celsius, at which vector extraction is refused; moody docs/operations.md"),
+    "caa_unease_before": ("8.8%", "share of the model's recorded thoughts that held words of unease before steering; LALLM pull request 10"),
+    "caa_unease_after": ("10.7%", "the same share since steering began; LALLM pull request 10"),
+
+    "vec_dims": ("768", "dimensions of the embedding vectors in both Qdrant stores; ask-amac apps/api/src/config.ts (the default) and moody backend/app/core/memory.py"),
+    "kb_chunk_chars": ("2,000", "characters in a chunk of the knowledge base, approximately; ask-amac apps/api/src/rag/chunker.ts"),
+    "kb_chunk_overlap": ("200", "characters of overlap between chunks; ask-amac apps/api/src/rag/chunker.ts"),
+    "kb_top_k": ("5", "chunks retrieved for a question, by default; ask-amac apps/api/src/config.ts"),
+    "kb_threshold": ("0.35", "similarity score under which a chunk is dropped, by default; ask-amac apps/api/src/config.ts"),
+    "kb_boroughs": ("5", "boroughs the nightly refresh searches; ask-amac apps/api/src/refresh.ts"),
+    "kb_expiry_days": ("8", "days after which an event chunk expires, by default; ask-amac apps/api/src/refresh.ts"),
+    "mem_points": ("7,718", "vectors in the live memory collection on 17 November 2026; moody docs/operations.md"),
+    "mem_growth_lo": ("280", "memories added in a day, lower bound; moody docs/operations.md"),
+    "mem_growth_hi": ("450", "memories added in a day, upper bound; moody docs/operations.md"),
+    "mem_baseline_points": ("114", "points in the frozen baseline collection; moody docs/operations.md"),
+    "gw_embedders": ("3", "embedding models the gateway allows; gateway policy/models.yaml"),
+    "svd_wall_s": ("37", "seconds a full SVD of the memory matrix took inside a request on 17 November 2026; moody docs/operations.md"),
+    "svd_fix_s": ("0.08", "seconds the same picture takes from the covariance matrix; moody docs/operations.md"),
+    "bak_copies": ("110", "backup copies on the volume when it filled on 5 November 2026; moody docs/operations.md"),
+    "bak_volume_gib": ("5", "size of that backup volume, in GiB; moody docs/operations.md"),
+
+    "sp_languages": ("7", "languages ask-amac.com was offered in; ask-amac README"),
+    "sp_prompt_tokens": ("224", "prompt tokens the speech model reads, approximately; ask-amac apps/api/src/speech/vocabulary.ts"),
+    "sp_prompt_chars": ("700", "characters the speech prompt is capped at; ask-amac apps/api/src/speech/vocabulary.ts"),
+    "sp_clip_s": ("13", "length, in seconds, of the clip that came back as a different transcript under each prompt; ask-amac apps/api/src/speech/vocabulary.ts"),
+    "sp_clip_prompts": ("3", "prompts that clip was sent with, each giving a different transcript; ask-amac apps/api/src/speech/vocabulary.ts"),
+    "sp_tests": ("19", "test cases for the speech module; ask-amac apps/api/src/speech"),
+    "par_questions": ("3", "questions about events in the weekly parity check; ask-amac README"),
+    "par_pairs": ("6", "comparisons in the weekly parity check, each translated language against English; ask-amac README"),
+    "par_min_lo": ("8", "minutes the weekly parity check takes when healthy, lower bound; ask-amac README"),
+    "par_min_hi": ("10", "minutes the weekly parity check takes when healthy, upper bound; ask-amac README"),
+    "tr_gate_f1": ("0.7", "back-translation score under which a language is left out of the build; ask-amac README"),
+    "tts_len_pct": ("30%", "difference in length between two renders beyond which a third is made; ukraine-clam-book deploy/tts/server.py"),
 
     # ---- operators
     "qr_commits": ("113", "commits in quantum-ready, 4 to 12 December 2026"),
@@ -263,6 +379,8 @@ FLAGS = {
     "budget_alert_on": BUDGET_ALERT_ON,
     "qr_public": QUANTUM_READY_PUBLIC,
     "public_repos_ready": PUBLIC_REPOS_READY,
+    "qr_on_eks": QR_ON_EKS,
+    "qr_listed": QR_LISTED,
 }
 
 # Plain strings used in templates (not numbers).
@@ -280,6 +398,6 @@ TEXT = {
     "qtv_repo": "https://github.com/mcman2017/qt-vault-public",
     "eddie_repo": "https://github.com/mcman2017/eddie",
     "murray_repo": "https://github.com/mcman2017/murray",
-    "as_of": "22 December 2026",
+    "as_of": "24 December 2026",
     "drill_date": REBUILD_DRILL_DATE or "",
 }

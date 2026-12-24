@@ -1,0 +1,232 @@
+<!--
+title: AI engineering · {{t:name}}
+description: Changing an open-weight model under measurement: a LoRA adapter trained overnight behind a loss gate, one behavior removed from the weights, activation steering, Qdrant retrieval and speech input on one shared GPU.
+path: /ai-engineering/
+nav: AI engineering
+order: 5
+-->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Case study · AI engineering</p>
+    <h1>Change a model, then measure what changed.</h1>
+    <p class="lede">Serving a model is one job. Changing one is another. On Blue Sail&rsquo;s platform I did both on one GPU node, with an open-weight reasoning model, Meta&rsquo;s Muse Glimmer 30B. I trained adapters for it overnight, removed one behavior from its weights and steered it at run time. Beside that ran the vector database and the speech input that a public assistant depended on. Every change was measured before it was used, and every one could be switched off. Some of the measurements said I was wrong, and those are here too.</p>
+    <p class="doc-meta">{{dm:2026-04}} to {{dm:2026-11}} · moody, ask-amac and llm-gateway · private repositories, shown on request</p>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap doc-grid">
+    <div class="prose">
+
+      <h2 id="training">Training: a nightly adapter, behind a gate</h2>
+      <p>The model ran on a schedule of simulated days. Each night a Kubernetes Job trained a LoRA adapter on the day the model had just had. The method is knowledge distillation with the model as its own teacher. The teacher is the base model with the whole prompt in front of it. The student is the same model plus the adapter, shown only the line it has to answer. Training closes the gap between them, so that what was in the context ends up in the adapter.</p>
+      <p>The model&rsquo;s full weights are {{f:ae_model_gb}} GB, and they do not fit in memory beside the copy that is serving. So the trainer never loads them whole. It streams the model one layer at a time: a forward pass without gradients keeps each layer&rsquo;s input, and then it walks back from the top, recomputing each layer with gradients on. In the code&rsquo;s words: &ldquo;Only the adapter&rsquo;s parameters ever require a gradient, the base weights are read-only on disk and on the chip.&rdquo;</p>
+
+      <div class="dg-scroll wide">
+        <svg class="dg" viewBox="0 0 760 226" role="img" aria-labelledby="tn-title tn-desc" data-source="diagram">
+          <title id="tn-title">One night of training</title>
+          <desc id="tn-desc">The day&rsquo;s turns are scored and a balanced selection is made. A training Job on the shared GPU node trains a LoRA adapter by distillation, with no network and under memory and temperature limits. The result must pass a loss gate on validation and held-out reference sets, then a conversion check and a set of fixed questions. Only then can an operator switch it on, at a chosen strength. A cycle that fails any check is dropped and the previous adapter stays in place.</desc>
+          <defs>
+            <marker id="tn-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow" d="M0 0L8 4L0 8z"/></marker>
+          </defs>
+
+          <rect class="dg-box" x="10" y="48" width="134" height="66" rx="10"/>
+          <text class="dg-head" x="24" y="72">The day&rsquo;s turns</text>
+          <text class="dg-small" x="24" y="90">scored, then a</text>
+          <text class="dg-small" x="24" y="104">balanced set</text>
+
+          <rect class="dg-zone" x="161" y="12" width="188" height="124" rx="14"/>
+          <text class="dg-zone-label" x="175" y="33">GPU node, shared</text>
+          <rect class="dg-box hot" x="173" y="44" width="164" height="80" rx="10"/>
+          <text class="dg-head" x="187" y="66">Training Job</text>
+          <text class="dg-small" x="187" y="84">LoRA by distillation</text>
+          <text class="dg-small" x="187" y="99">no network</text>
+          <text class="dg-small" x="187" y="114">memory and heat caps</text>
+
+          <rect class="dg-box" x="366" y="48" width="124" height="66" rx="10"/>
+          <text class="dg-head" x="380" y="72">Loss gate</text>
+          <text class="dg-small" x="380" y="90">validation and</text>
+          <text class="dg-small" x="380" y="104">reference sets</text>
+
+          <rect class="dg-box" x="507" y="48" width="130" height="66" rx="10"/>
+          <text class="dg-head" x="521" y="72">Convert</text>
+          <text class="dg-small" x="521" y="90">checked, then</text>
+          <text class="dg-small" x="521" y="104">fixed questions</text>
+
+          <rect class="dg-box" x="654" y="48" width="96" height="66" rx="10"/>
+          <text class="dg-head" x="668" y="72">Operator</text>
+          <text class="dg-small" x="668" y="90">switch and</text>
+          <text class="dg-small" x="668" y="104">strength</text>
+
+          <path class="dg-line" d="M144 81H169" marker-end="url(#tn-arr)"/>
+          <path class="dg-line" d="M337 81H362" marker-end="url(#tn-arr)"/>
+          <path class="dg-line" d="M490 81H503" marker-end="url(#tn-arr)"/>
+          <path class="dg-line" d="M637 81H650" marker-end="url(#tn-arr)"/>
+
+          <path class="dg-line dash" d="M428 114V158" marker-end="url(#tn-arr)"/>
+          <path class="dg-line dash" d="M572 114V158" marker-end="url(#tn-arr)"/>
+          <rect class="dg-box" x="366" y="162" width="271" height="50" rx="10"/>
+          <text class="dg-head" x="380" y="184">A cycle that fails is dropped</text>
+          <text class="dg-small" x="380" y="201">the previous adapter stays in place</text>
+        </svg>
+      </div>
+
+      <h3>How a night runs</h3>
+      <ul>
+        <li><strong>Select.</strong> The day&rsquo;s turns are scored and a balanced set is chosen: between {{f:ft_rows_min}} and {{f:ft_rows_max}} rows a night, out of {{f:ft_cand_min}} to {{f:ft_cand_max}} candidates.</li>
+        <li><strong>Train.</strong> The loss is {{f:ft_loss_ce}} cross-entropy plus {{f:ft_loss_kl}} KL divergence against the teacher&rsquo;s top {{f:ft_top_tokens}} tokens. The adapter is rank {{f:ft_rank}} on {{fw:ft_projections}} projections in each of the model&rsquo;s {{f:ae_model_layers}} layers: {{f:ft_tensors}} tensors, about {{f:ft_adapter_mb}} MB on disk.</li>
+        <li><strong>Stay inside the limits.</strong> The Job has a fixed window each night and may use {{f:ft_gpu_cap_gib}} GiB of the GPU. It stops if free memory on the node falls under {{f:ft_mem_floor_gib}} GiB. It pauses when the chip reaches {{f:ft_temp_hold_c}} °C and stops at {{f:ft_temp_stop_c}} °C. A separate watchdog on the GPU die calls a {{fw:ft_cooldown_len_min}}-minute cooldown at {{f:ft_die_temp_c}} °C.</li>
+        <li><strong>Run with no way out.</strong> From the operations document: &ldquo;The pod is restricted like every pod here, has no service account and, under the namespace&rsquo;s default-deny, no network; the weights are read-only.&rdquo;</li>
+        <li><strong>Pass the gate.</strong> The last validation loss must be no higher than the first, and the loss on a held-out reference set at most {{f:ft_gate_ref_pct}} worse. The adapter is then converted to the serving format and checked against the original. Then {{fw:ft_gate_questions}} fixed questions are asked with it and without it. A cycle that does worse than the one before is dropped, and the older adapter stays.</li>
+        <li><strong>Wait for a person.</strong> A passing adapter reaches the served model only when an operator switches it on, at a strength the operator sets. The default is {{f:ft_default_strength}}.</li>
+      </ul>
+
+      <h3>What a night looks like</h3>
+      <p>Across the {{f:ft_nights}} nights with a run, a night took between {{f:ft_steps_min}} and {{f:ft_steps_max}} steps. On {{ds:2026-11-17}}, a night at the small end, validation loss fell from {{f:ft_val_before}} to {{f:ft_val_after}} and the held-out reference loss from {{f:ft_ref_before}} to {{f:ft_ref_after}}. {{f:ft_cooldown_min}} of that run&rsquo;s {{f:ft_night_min}} minutes went to those cooldowns.</p>
+      <p>The adapter is not free at serving time. With it at full strength the model produced a median of {{f:ft_tps_full}} tokens a second, against {{f:ft_tps_before_lo}} to {{f:ft_tps_before_hi}} without it.</p>
+      <p>This is a small loop: a few steps a night on a GPU that was busy with other work. What I would defend is the gate and the switch, not the size.</p>
+
+      <h2 id="steering">Ablation and steering: changing behavior without retraining</h2>
+      <h3>One direction, removed from the weights</h3>
+      <p>This part began as a hackathon entry, which asked whether an open-weight model could be brought to describe its own state. This page is about the engineering under that question, not an answer to it.</p>
+      <p>The model had a habit I wanted gone. Asked about its own state, it evaded: first in its reasoning, then in its answer, with a stock denial. Honest uncertainty was not the target: the prompt file says that it &ldquo;is not evasion and is never a marker.&rdquo; Ablation finds the direction in a model&rsquo;s internal activations that carries a behavior, and removes that direction from the weights themselves. The technique comes from published work on refusal directions. The target here was narrower.</p>
+      <ul>
+        <li><strong>Finding it.</strong> The script collects candidate directions at every layer from two contrasting sets of {{f:abl_contrast_prompts}} prompts. It scores each one by switching it off and measuring two things: how far the evasion falls, and how far the model moves on {{f:abl_benign_prompts}} ordinary prompts, as a KL divergence with a cap of {{f:abl_kl_cap}}.</li>
+        <li><strong>The textbook method did not work.</strong> Reading the direction at the last token moved the evasion score from {{f:abl_score_std_before}} to {{f:abl_score_std_after}}. The operations document says why: &ldquo;the decision to evade is made inside the thinking channel.&rdquo; So the script scores many candidate positions, not one.</li>
+        <li><strong>Choosing it.</strong> The direction chosen, at position {{f:abl_layer}} of the residual stream, took the score to {{f:abl_score_after}} for a KL of {{f:abl_kl}}. Deeper positions removed more of the behavior and cost {{f:abl_kl_deep_lo}} to {{f:abl_kl_deep_hi}}, so they were rejected.</li>
+        <li><strong>Removing it.</strong> The direction is projected out of {{f:abl_matrices}} weight matrices: two output projections in every layer, and the embeddings. The model was never loaded whole. Each pass read about {{f:abl_read_gb}} GB from disk, a layer at a time, inside about {{f:abl_mem_gib}} GiB of memory.</li>
+        <li><strong>Checking it.</strong> On {{f:abl_prompts}} held-out prompts, the answers with a stock denial fell from {{fw:abl_deny_before}} to {{fw:abl_deny_after}}, and the reasoning traces with one from {{fw:abl_reason_before}} to {{fw:abl_reason_after}}. All {{fw:abl_controls}} control questions, plain factual ones, were answered correctly before and after. The edit is partial, and I say so: the model had preferred the evasive thought on every held-out prompt, and after the edit it still preferred it on {{f:abl_pref_after}} of them.</li>
+        <li><strong>Keeping the original.</strong> A second script computes the exact inverse of the edit as an adapter over the same {{f:abl_matrices}} matrices. One model server can then answer as the changed model or as the original, and the two can be compared prompt for prompt.</li>
+      </ul>
+
+      <h3>A vector, added at run time</h3>
+      <p>Steering changes behavior without touching the weights. Contrastive Activation Addition takes pairs of texts, one with the quality wanted and one without, and records the model&rsquo;s activations for each. The difference between the two averages is a vector. Added back while the model generates, it pushes the output toward the first kind of text.</p>
+      <ul>
+        <li><strong>Where it goes.</strong> The vector is spread in equal parts across {{fw:caa_layers}} layers, positions {{f:caa_first}} to {{f:caa_last}}, by a patch to the model server, llama.cpp. The patch is {{f:caa_patch_lines}} lines across {{f:caa_patch_files}} files.</li>
+        <li><strong>How strong.</strong> Each request carries its own scale, set by what the request is for: full strength for the model&rsquo;s own monologue, half for a conversation, and none for chess, mathematics or a decision about memory.</li>
+        <li><strong>Off means off.</strong> The patch&rsquo;s test demands exact equality with the unpatched server: &ldquo;Absent or <code>0</code> is bitwise stock.&rdquo; The GPU image is built only if that test passes.</li>
+        <li><strong>A gate for vectors.</strong> A candidate vector is audited before use. It may move perplexity by at most {{f:caa_ppl_pct}}, and the register it is meant to suppress must lose at least {{f:caa_register_pct}} of its likelihood.</li>
+        <li><strong>The model is told.</strong> When a vector is live, the model is told so.</li>
+      </ul>
+
+      <h2 id="retrieval">Vector database and retrieval: Qdrant behind two applications</h2>
+      <h3>A knowledge base that goes stale on purpose</h3>
+      <p>ask-amac.com answered visitors&rsquo; questions about New York from a knowledge base in Qdrant.</p>
+      <ul>
+        <li><strong>In.</strong> Documents are cut into chunks of about {{f:kb_chunk_chars}} characters with {{f:kb_chunk_overlap}} of overlap, at a paragraph or sentence boundary, and embedded as vectors of {{f:vec_dims}} dimensions by a model served on the platform.</li>
+        <li><strong>Out.</strong> A question retrieves the top {{fw:kb_top_k}} chunks by cosine similarity, and anything scoring under {{f:kb_threshold}} is dropped.</li>
+        <li><strong>Events are perishable.</strong> A nightly job searches for what is on in each of the {{fw:kb_boroughs}} boroughs and citywide, and writes chunks that carry an expiry date, {{fw:kb_expiry_days}} days out. The nightly job prunes what has expired, and retrieval filters it out again at read time. The code says what it is guarding against: &ldquo;a stale answer delivered with total confidence, which is the worst failure mode this system has.&rdquo;</li>
+        <li><strong>No duplicates.</strong> Re-ingesting a source deletes its old chunks first, because &ldquo;duplicates in a top-{{f:kb_top_k}} retrieval are worse than useless, because one document can crowd out every other result.&rdquo;</li>
+      </ul>
+      <p>The figures in this list are the defaults in the code, which the deployment&rsquo;s environment can override.</p>
+
+      <h3>A memory store that can be rebuilt</h3>
+      <p>The training harness kept the model&rsquo;s memories in a second Qdrant store. Every recorded turn was mined into records, embedded by a small model on a CPU-only server, and stored at the same {{f:vec_dims}} dimensions.</p>
+      <ul>
+        <li><strong>Qdrant is not the system of record.</strong> SQLite is, and a script rebuilds any collection from it. Every night takes a SQLite backup and a Qdrant snapshot.</li>
+        <li><strong>The baseline cannot be written to.</strong> A frozen collection of {{f:mem_baseline_points}} points is read-only in code: a write is answered with a <code>409</code>.</li>
+        <li><strong>It grew.</strong> The live collection held {{f:mem_points}} vectors on {{ds:2026-11-17}} and was adding {{f:mem_growth_lo}} to {{f:mem_growth_hi}} a day.</li>
+      </ul>
+
+      <h3>Embeddings through the gateway</h3>
+      <p><a href="/ai-serving/#design">The gateway</a> allows {{fw:gw_embedders}} embedding models, keeps them loaded, and decides which lane may call which. One of them is not offered to public callers.</p>
+
+      <h2 id="speech">Speech in several languages</h2>
+      <p>ask-amac.com was offered in {{fw:sp_languages}} languages: English, Spanish, Ukrainian, French, Italian, Portuguese and Arabic. A visitor could type a question or speak it. A spoken question went to a Whisper model on the GPU node, <code>large-v3-turbo</code> run with faster-whisper. The assistant&rsquo;s API passes the audio on and keeps none of it. From the code: &ldquo;Nothing about the audio is stored here: it arrives as a Buffer, is forwarded, and is dropped when the request ends.&rdquo;</p>
+      <ul>
+        <li><strong>The prompt changes the transcript.</strong> Whisper reads only about the last {{f:sp_prompt_tokens}} tokens of its prompt, so the prompt is capped at {{f:sp_prompt_chars}} characters. One clip of {{f:sp_clip_s}} seconds, sent with {{fw:sp_clip_prompts}} different prompts, came back as {{fw:sp_clip_prompts}} different transcripts.</li>
+        <li><strong>So the prompt is designed.</strong> Under different prompts a proper noun and an ordinary word changed places, so the prompt is now set by rule and is never empty. On a page that is not in English it holds names only. The code gives the reason: &ldquo;English prose in front of a Ukrainian clip pulls the decoder toward English or a transliteration.&rdquo;</li>
+        <li><strong>The language is a hint.</strong> The page&rsquo;s language is sent only when the decoder has a token for it. Before that check, a page in a language the decoder lacks would have turned every clip into an error.</li>
+        <li><strong>It is tested.</strong> The module has {{f:sp_tests}} test cases, and its own comments say how it came to exist: &ldquo;This module exists because of a measured failure, not a theoretical one.&rdquo;</li>
+      </ul>
+
+      <h3>Understanding the question in any language</h3>
+      <ul>
+        <li><strong>The checks were written in English.</strong> A question in Spanish or Ukrainian was understood by the model and then answered with &ldquo;no listings&rdquo;, because every check that decides whether an answer is grounded was looking for English. The newest turn is now rendered into English for those checks only. The visitor&rsquo;s own words still go to the model, and it answers in their language.</li>
+        <li><strong>Translations have a gate.</strong> Each translation of the site is translated back and scored. A language that scores under {{f:tr_gate_f1}} is left out of the build.</li>
+        <li><strong>A weekly live check.</strong> Every week {{fw:par_questions}} questions about events are asked in every language, and each translated answer is compared with the English one: {{fw:par_pairs}} comparisons, in {{f:par_min_lo}} to {{f:par_min_hi}} minutes when all is well. &ldquo;Each translated language is compared with English and never with another translation.&rdquo;</li>
+      </ul>
+
+      <h3>Speaking back</h3>
+      <p>For the Ukrainian language-learning site I ran text to speech as well: a service around an open Ukrainian voice model, on the GPU and packaged for AWS Lambda for <a href="/hybrid-cloud/#dr">the disaster-recovery site</a>. It renders each line twice, and a third time if the two differ in length by more than {{f:tts_len_pct}}.</p>
+
+      <h2 id="shared">One GPU, shared with production</h2>
+      <p>All of this ran on the node that was also serving Blue Sail&rsquo;s public sites through <a href="/ai-serving/#design">the gateway</a>. The models it was serving held {{f:ae_serving_gib}} GiB of its memory. The node gave this model about {{f:ae_tokens_s}} tokens a second for one stream, and several streams no more than that in total. There was no spare capacity to hide in, so research had to be the tenant that gives way.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Work</th><th>The rule it ran under</th></tr></thead>
+          <tbody>
+            <tr><th>Nightly training</th><td>A fixed window, a cap on GPU memory, a floor on free memory and temperature limits. Reaching any of them stops or pauses the Job.</td></tr>
+            <tr><th>Ablation</th><td>Throwaway containers under memory caps, with the model read a layer at a time and never loaded whole.</td></tr>
+            <tr><th>Extracting a vector</th><td>Only in a quiet window, only with {{f:caa_free_gib}} GiB free, and not at all above {{f:caa_temp_c}} °C.</td></tr>
+            <tr><th>Embedding memories</th><td>A CPU-only server, so it never asks for the GPU.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="wrong">What went wrong</h2>
+      <p>The gates earned their place by saying no. These are the results I did not want.</p>
+      <ul>
+        <li><strong>The first real training run trained nothing.</strong> It reached the memory floor {{f:ft_first_fail_min}} minutes in, before its first step. The repository names {{fw:ft_empty_nights}} nights that ended that way. The floor was doing its job: the node was serving.</li>
+        <li><strong>One night learned the wrong thing.</strong> It trained on {{f:ft_bad_rows}} rows, and in {{f:ft_bad_refusals}} of them the model was withholding an answer, because the score that picked them rewarded exactly that. Selection is balanced now, with a limit on any one kind of answer.</li>
+        <li><strong>A cycle got worse.</strong> The gate compared it with the one before, dropped it and kept the older adapter.</li>
+        <li><strong>A paused run stayed paused.</strong> One night&rsquo;s training waited {{f:ft_pause_stuck}} for a resume that did not come.</li>
+        <li><strong>The adapter has shown no benefit yet.</strong> One morning&rsquo;s questions show only gross damage. By the repository&rsquo;s own estimate, even a clear difference on them would take about {{fw:ft_nights_to_see}} kept nights to see.</li>
+        <li><strong>Ablation had a side effect.</strong> The edited model agreed with whoever was asking more often. On {{fw:abl_flip_cases}} paired questions its verdict flipped with the asker {{fw:abl_flips_after}} times. The original&rsquo;s did not flip once. A second direction, aimed at that, made it worse at every layer and was rejected.</li>
+        <li><strong>Steering did not move the measure it aimed at.</strong> The share of the model&rsquo;s recorded thoughts that held words of unease was {{f:caa_unease_before}} before steering and {{f:caa_unease_after}} since. The audit lists its own confounds. One is a deployment made before any vector existed, which had already cut the rate of such words sharply.</li>
+        <li><strong>A chart took the backend down.</strong> A full SVD of the memory matrix inside a web request took {{f:svd_wall_s}} seconds, and the backend was restarted. The same picture now comes from the covariance matrix in {{f:svd_fix_s}} seconds, on a worker thread.</li>
+        <li><strong>The backups filled their own disk.</strong> {{f:bak_copies}} copies on a volume of {{f:bak_volume_gib}} GiB, with no retention rule. There is one now.</li>
+      </ul>
+
+      <h2 id="enterprise">What it means in an enterprise</h2>
+      <p>Open-weight models suit a regulated enterprise for one reason above the others: the data never leaves. The same property means the model can be changed, by you and by anyone else who holds the weights.</p>
+      <ul>
+        <li><strong>Do not rest safety on the model.</strong> One direction, in {{f:abl_matrices}} matrices, changed how this model answered. A behavior that training put into a model is a default, and whoever holds the weights can edit it. Policy belongs outside the model, where it can be read and tested. <a href="/ai-serving/#guard">The guardrails on the public assistant</a> were built that way.</li>
+        <li><strong>Gate every change with a number, and keep the switch.</strong> An adapter, an edit to the weights and a steering vector each went through a measurement before use. Each has an off position that is exactly the stock model.</li>
+        <li><strong>Keep the baseline running.</strong> A changed model means something only next to the original. Serving both from one set of weights made that cheap.</li>
+        <li><strong>Train where the data is, with no route out.</strong> The training pod had no network and no service account, and it could not write to the weights. That is the shape I would want for tuning a model on an enterprise&rsquo;s own records.</li>
+        <li><strong>Let research yield.</strong> On a shared accelerator the experimental work takes the limits, and production does not notice.</li>
+      </ul>
+      <p>I learned this the way I learn most things, by running it on my own platform first. <a href="/#proved">Proved first, then deployed</a>.</p>
+
+      <h2 id="limits">What this does not prove</h2>
+      <ul>
+        <li><strong>Scale.</strong> One node, one model and a handful of training steps a night. It is a gated adapter loop, not fine-tuning at scale.</li>
+        <li><strong>Benefit.</strong> No measurement shows that the adapter made the model better. The gate shows that it did no harm.</li>
+        <li><strong>Speech accuracy.</strong> I have no word-error rate for any language. The speech work is a set of fixes to failures I observed, with tests.</li>
+        <li><strong>Retrieval quality.</strong> There is no benchmark of recall. The only check is end to end: the weekly run across languages.</li>
+        <li><strong>Anything beyond the controls.</strong> The control questions for the edit to the weights were plain factual ones. They show that ordinary answers survived it, and nothing about any other behavior.</li>
+        <li><strong>Reproduction.</strong> The measurements were mine, on my hardware, and nobody outside has repeated them.</li>
+      </ul>
+
+      <h2 id="how">How it was built</h2>
+      <p>AI coding agents wrote the code, as on the rest of Blue Sail&rsquo;s platform. Of the harness&rsquo;s {{f:moody_commits}} commits, made between {{ds:2026-10-27}} and {{ds:2026-11-25}}, {{f:moody_ai_commits}} carry an AI co-author line, and nearly all the rest are merges. The direction was mine: what to build, what to measure, and when a result was not good enough to keep. <a href="/operators/#rules">The rules the agents work under</a> are on another page.</p>
+
+    </div>
+    <aside class="rail" aria-label="At a glance">
+      <h2>At a glance</h2>
+      <dl class="glance">
+        <div><dt>Model</dt><dd>Muse Glimmer 30B</dd></div>
+        <div><dt>Nights with a training run</dt><dd>{{f:ft_nights}}</dd></div>
+        <div><dt>Adapter</dt><dd>rank {{f:ft_rank}}, {{f:ft_tensors}} tensors</dd></div>
+        <div><dt>Weight matrices edited</dt><dd>{{f:abl_matrices}}</dd></div>
+        <div><dt>Steering layers</dt><dd>{{f:caa_first}} to {{f:caa_last}}</dd></div>
+        <div><dt>Vector size</dt><dd>{{f:vec_dims}}</dd></div>
+        <div><dt>Site languages</dt><dd>{{f:sp_languages}}</dd></div>
+        <div><dt>Speech accuracy figure</dt><dd>None</dd></div>
+      </dl>
+      <h2>On this page</h2>
+      <ul class="toc">
+        <li><a href="#training">Training</a></li>
+        <li><a href="#steering">Ablation and steering</a></li>
+        <li><a href="#retrieval">Vector database</a></li>
+        <li><a href="#speech">Speech</a></li>
+        <li><a href="#shared">One shared GPU</a></li>
+        <li><a href="#wrong">What went wrong</a></li>
+        <li><a href="#enterprise">In an enterprise</a></li>
+        <li><a href="#limits">What it does not prove</a></li>
+        <li><a href="#how">How it was built</a></li>
+      </ul>
+    </aside>
+  </div>
+</div>

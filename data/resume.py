@@ -17,17 +17,20 @@ LINKS = [
 ]
 
 SUMMARY = (
-    "I have 20 years running large enterprise distributed systems where "
-    "downtime costs money. Twelve were on Wall Street, at Fidessa and "
-    "Tradeweb, keeping trading platforms and client FIX connectivity up on "
-    "Unix and Linux. Since 2019, at IBM and Kyndryl, the work has been hybrid "
-    "cloud: OpenShift, OpenStack and automation for financial-services, "
-    "healthcare and government clients across on-prem data centers, AWS, "
-    "Azure, Google Cloud and IBM mainframe. I prove a technology on my own "
-    "platform before I deploy it in the enterprise. Since January 2025 that "
-    "platform has been Blue Sail Technologies, the AI-native company I "
-    "founded: hybrid cloud from the start. I lead through programs, "
-    "incident bridges and client work, and stay in the code."
+    "Principal Platform Engineer with 20 years designing, building, and "
+    "operating production systems across trading platforms, financial "
+    "services, healthcare, and Fortune 100 enterprises. 0 \u2192 1 builder: "
+    "founded Blue Sail Technologies and built a production AI hybrid-cloud "
+    "infrastructure platform from zero over the past two years. "
+    "Architectural depth in multi-tenant Kubernetes patterns with "
+    "namespace-isolated applications sharing common infrastructure services "
+    "under policy-as-code and RBAC, blue/green continuous deployment with "
+    "reversible cutover, and async distributed processing, automatic "
+    "autoscaling and failover to an AWS DR pilot-light VPC. Hands-on backend "
+    "developer in JavaScript, Bash and Python. Equally at ease presenting "
+    "strategy to the C-suite, leading 4 AM critical outage calls, "
+    "architecting enterprise solutions and being deeply hands-on in code "
+    "when it matters."
 )
 
 # (bold lead-in, rest of the line)
@@ -43,7 +46,7 @@ RESULTS = [
      "Hat Enterprise Linux in air-gapped data centers."),
     ("Tradeweb.",
      "Built Spiderweb, the Node.js and React monitor that emailed clients when "
-     "their FIX connection went down, taking connection uptime from 70% to 99%, "
+     "their FIX connection went down, taking connection uptime from 65% to 99%, "
      "and led the two-year program that moved client connections to SHA-256."),
     ("Fidessa.",
      "Eight years supporting live trading for 50+ hosted client firms on Unix: "
@@ -82,8 +85,9 @@ SKILLS = [
     ("Observability",
      "Splunk, Prometheus, Grafana, Elasticsearch, Alertmanager"),
     ("AI infrastructure",
-     "LLM serving (Ollama, NVIDIA NIM), LLM gateway, guard proxies, Qdrant, "
-     "pgvector, RAG, MCP"),
+     "LLM serving (Ollama, NVIDIA NIM, llama.cpp), LLM gateway, guard proxies, "
+     "LoRA fine-tuning, knowledge distillation, activation steering, RAG "
+     "(Qdrant, pgvector), speech recognition (Whisper), MCP"),
     ("Languages",
      "Bash, Python, Perl, Tcl, JavaScript (Node.js, React) and Ansible by "
      "hand; TypeScript, Go and Rust via AI coding agents I review"),
@@ -114,7 +118,7 @@ JOBS = [
             "data centers at a financial-services enterprise, with playbooks "
             "run in production on OpenStack 16, 17 and 18.",
             "Automated OpenShift cluster creation with Ansible, Terraform and "
-            "Helm for a healthcare provider, towards click-to-order "
+            "Helm for a healthcare provider, toward click-to-order "
             "provisioning: a process that took six months or more now "
             "completes in about an hour, depending on cluster size.",
             "Tier-3 escalation engineer for Sev-1 production incidents at a "
@@ -141,8 +145,9 @@ JOBS = [
             "and Google Cloud."
         ),
         "stack": "Kubernetes, Rook-Ceph, HashiCorp Vault, Keycloak, Flux, "
-                 "Ansible Automation Platform, Splunk, AWS, Azure, Google "
-                 "Cloud, Cloudflare, TypeScript and Go through AI coding agents",
+                 "Ansible Automation Platform, Splunk, Ollama, llama.cpp, "
+                 "Qdrant, AWS, Azure, Google Cloud, Cloudflare, TypeScript and "
+                 "Go through AI coding agents",
         "bullets": [
             "Built a pilot-light disaster-recovery site on AWS for a live "
             "site, its language model still served on-prem, and demonstrated "
@@ -162,6 +167,10 @@ JOBS = [
             "model reloads a day and the GPU node ran out of memory: a "
             "priority-lane proxy with a model allowlist and an explicit busy "
             "contract, shared by 19 tenants.",
+            "Trained a nightly LoRA adapter for an open-weight model by "
+            "knowledge distillation behind a loss gate, removed one behavior "
+            "from its weights and steered it at run time; built Qdrant "
+            "retrieval and multilingual Whisper speech input.",
             "Built quantum-ready, a Kubernetes operator in Go that grades a "
             "cluster\u2019s post-quantum readiness (six CRDs, conversion webhook, "
             "Helm chart, OLM bundle), with AI coding agents working to my plan, "
@@ -219,7 +228,7 @@ JOBS = [
             "Designed, built and shipped Spiderweb, a Node.js and React "
             "application on a distributed Oracle database that monitored "
             "client FIX connections and emailed clients when theirs went down, "
-            "taking client connection uptime from 70% to 99%.",
+            "taking client connection uptime from 65% to 99%.",
             "Owned production FIX onboarding for Bloomberg TOMS and ETOMS, ION "
             "and Tradewest: coding, regression testing and launch in weekend "
             "and off-hours cutover windows, contributing to a 25%+ rise in "

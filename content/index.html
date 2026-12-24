@@ -1,6 +1,6 @@
 <!--
 title: {{t:name}} · {{t:identity}}
-description: {{v:years_total}} years running large enterprise distributed systems: trading platforms at Fidessa and Tradeweb, then hybrid cloud at IBM and Kyndryl across on-prem data centers, AWS, Azure and Google Cloud.
+description: Enterprise architecture, cloud engineering leadership and hands-on platform building: {{v:years_total}} years of trading platforms at Fidessa and Tradeweb, then hybrid cloud at IBM and Kyndryl, on-prem and on AWS, Azure and Google Cloud.
 path: /
 order: 0
 -->
@@ -9,8 +9,9 @@ order: 0
     <div class="hero-text">
       <p class="eyebrow">{{t:name}} · New York City</p>
       <h1>{{t:identity}}.</h1>
-      <p class="lede">I have {{f:years_total}} years running large enterprise distributed systems where downtime costs money. {{Fw:years_wall_street}} were on Wall Street, keeping trading platforms and client FIX connectivity up at Fidessa and Tradeweb. Since {{dy:2019}} the work has been hybrid cloud at IBM and Kyndryl: OpenShift, OpenStack and automation across on-prem data centers, AWS, Azure and Google Cloud.</p>
-      <p class="hook">I prove a technology on my own platform before I deploy it in the enterprise. In {{dm:2025-01}} I founded {{t:company}}, an AI-native company, around that platform. It has been hybrid cloud from the start: a distributed Kubernetes cluster on-prem through {{dy:2026}}, joined to AWS, Azure and Google Cloud.</p>
+      <p class="roles-line"><a href="/#architect">Enterprise Architect</a> <a href="/#lead">Cloud Engineering Lead</a> <a href="/#strategy">CTO, Hybrid Cloud</a> <a href="/#builder">Principal / Founding Engineer</a></p>
+      <p class="lede">I have {{f:years_total}} years running large enterprise distributed systems where downtime costs money. {{Fw:years_wall_street}} years were spent on Wall Street, keeping trading platforms and client FIX connectivity up at Fidessa and Tradeweb. Since {{dy:2019}} the work has been hybrid cloud at IBM and Kyndryl: OpenShift, OpenStack and automation across on-prem data centers, AWS, Azure and Google Cloud.</p>
+      <p class="hook">I build and test solutions in my own secure infrastructure sandbox before deploying them to the enterprise. I founded {{t:company}}, an AI-native company that has been hybrid cloud from the start: a distributed Kubernetes cluster spanning on-prem to AWS, Azure and Google Cloud.</p>
       <p class="cta">
         <a class="btn primary" href="/experience/">Experience</a>
         <a class="btn" href="/hybrid-cloud/">Hybrid cloud</a>
@@ -24,13 +25,61 @@ order: 0
 <section class="band tight" aria-label="In numbers">
   <div class="wrap">
     <ul class="kpis">
-      <li><p class="k-value">{{f:years_wall_street}} <small>years</small></p><p class="k-sub">on Wall Street: trading platforms and client FIX connectivity at Fidessa and Tradeweb</p></li>
+      <li><p class="k-value">{{f:years_wall_street}} <small>years</small></p><p class="k-sub">on Wall Street keeping trading systems online, secure and executing high-frequency trades with sub-millisecond latency</p></li>
       <li><p class="k-value">{{f:years_enterprise}} <small>years</small></p><p class="k-sub">of hybrid cloud at IBM and Kyndryl, for financial-services, healthcare and government clients</p></li>
       <li><p class="k-value">{{f:servers}} <small>servers</small></p><p class="k-sub">under firmware automation I built at Kyndryl, in {{f:openstack_clusters}} OpenStack clusters and {{fw:data_centers}} data centers</p></li>
-      <li><p class="k-value"><small>about</small> {{f:ocp_hours_after}} <small>hour</small></p><p class="k-sub">to deliver an OpenShift cluster with automation I built. The process it replaced took {{fw:ocp_months_before}} months or more</p></li>
-      <li><p class="k-value">{{f:fix_uptime_before}} <small>to</small> {{f:fix_uptime_after}}</p><p class="k-sub">client FIX connection uptime at Tradeweb, with the monitor I built telling clients when their connection was down</p></li>
-      <li><p class="k-value">{{f:certs_2026}} <small>certifications</small></p><p class="k-sub">earned in {{dy:2026}}: {{fw:certs_aws_2026}} from AWS and {{fw:certs_google_2026}} from Google Cloud</p></li>
+      <li><p class="k-value">{{f:ocp_hours_after}} <small>hour</small></p><p class="k-sub">to deliver an OpenShift cluster with automation, replacing a process that took {{fw:ocp_months_before}} months or more</p></li>
+      <li><p class="k-value">{{f:fix_uptime_before}} to {{f:fix_uptime_after}} Uptime</p><p class="k-sub">improvement in client FIX connections at Tradeweb by building a monitoring and alerting application</p></li>
+      <li><p class="k-value">Certified</p><p class="k-sub">in AWS, Google Cloud and AI</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="band" id="roles">
+  <div class="wrap">
+    <h2>Principal Platform Engineer</h2>
+    <p class="band-lede">My titles at IBM and Kyndryl have been architect titles, and the work has run from design to the bridge at night. I lead through programs, incident bridges and client work, and I stay in the code. The roles below are the ones that work fits, each with its evidence.</p>
+    <div class="cols four roles">
+      <div id="architect">
+        <h3>Enterprise Architect</h3>
+        <p>Enterprise Cloud Architect at IBM, then Enterprise Platform Architect at Kyndryl: platforms designed for regulated clients, inside constraints that rule out the usual answers.</p>
+        <ul class="proofs">
+          <li><a href="/experience/#regulated">OpenShift where the internet does not reach</a></li>
+          <li><a href="/hybrid-cloud/#tradeoffs">Trade-offs I would defend</a></li>
+          <li><a href="/operators/#design">A design that cannot do harm</a></li>
+        </ul>
+      </div>
+      <div id="lead">
+        <h3>Cloud Engineering Lead</h3>
+        <p>The automation a delivery team depends on, and the bridge when production breaks: {{f:servers}} servers, {{f:openstack_clusters}} OpenStack clusters and a {{fw:hardening_years}}-year security program.</p>
+        <ul class="proofs">
+          <li><a href="/experience/#firmware">Firmware across {{f:servers}} servers</a></li>
+          <li><a href="/experience/#openshift">An OpenShift cluster in about an hour</a></li>
+          <li><a href="/experience/#hardening">Client connections moved to SHA-256</a></li>
+          <li><a href="/experience/#sev-1">The Sev-1 bridge</a></li>
+        </ul>
+      </div>
+      <div id="strategy">
+        <h3>CTO, Hybrid Cloud</h3>
+        <p>Founder of a company whose platform was hybrid from the start. The calls a technology leader makes are written down: what stays on-prem, what goes to a cloud, what it costs, and what AI agents may do.</p>
+        <ul class="proofs">
+          <li><a href="/hybrid-cloud/#compare">What each side is good for</a></li>
+          <li><a href="/hybrid-cloud/#cost">Cost was a design input</a></li>
+          <li><a href="/hybrid-cloud/#rules">The rules I build by on AWS</a></li>
+          <li><a href="/operators/#rules">The rules AI agents work under</a></li>
+        </ul>
+      </div>
+      <div id="builder">
+        <h3>Principal / Founding Engineer</h3>
+        <p>Founder and Principal Engineer at Blue Sail: a platform built end to end, a model gateway shared by {{f:gateway_tenants}} tenants, a model trained and steered under measurement, and the server behind this page.</p>
+        <ul class="proofs">
+          <li><a href="/platform/">The platform</a></li>
+          <li><a href="/ai-serving/#design">The gateway</a></li>
+          <li><a href="/ai-engineering/">AI engineering</a></li>
+          <li><a href="/how-this-site-runs/">How this site runs</a></li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -79,7 +128,7 @@ order: 0
         <p class="card-meta">Unix · Tcl · Perl · FIX</p>
       </a></li>
     </ul>
-    <p class="more"><a href="/experience/">All of it, role by role</a></p>
+    <p class="more"><a href="/experience/">The full experience, job by job</a></p>
   </div>
 </section>
 
@@ -115,7 +164,7 @@ order: 0
   <div class="wrap">
     <h2>Where I prove it: Blue Sail Technologies</h2>
     <p class="band-lede">The AI-native company I founded in {{dm:2025-01}} and run alongside my role at Kyndryl. Each of these is written the way I would write it for a client: what it was for, how it was built, and where it failed.</p>
-    <ul class="cards">
+    <ul class="cards wide">
       <li><a class="card feature" href="/hybrid-cloud/">
         <p class="card-kicker">Case study</p>
         <h3>Hybrid cloud</h3>
@@ -134,11 +183,23 @@ order: 0
         <p>One GPU node, {{f:gateway_tenants}} tenants calling it, and the {{f:reloads_per_day}} model reloads a day that ended in an outage and a gateway.</p>
         <p class="card-meta">Gateway, guard proxy, local models</p>
       </a></li>
+      <li><a class="card" href="/ai-engineering/">
+        <p class="card-kicker">Case study</p>
+        <h3>AI engineering</h3>
+        <p>An open-weight model changed under measurement: an adapter trained overnight behind a gate, one behavior removed from its weights, steering at run time, and the vector database and speech input beside it.</p>
+        <p class="card-meta">LoRA, ablation, steering, Qdrant, Whisper</p>
+      </a></li>
       <li><a class="card" href="/operators/">
         <p class="card-kicker">Case study</p>
         <h3>Operators</h3>
         <p>A Kubernetes operator that grades a cluster&rsquo;s cryptography, written in {{fw:qr_days}} days with AI coding agents working to my plan, my review and written rules.</p>
         <p class="card-meta">quantum-ready, and what came before it</p>
+      </a></li>
+      <li><a class="card" href="/how-this-site-runs/">
+        <p class="card-kicker">Case study</p>
+        <h3>How this site runs</h3>
+        <p>One small AWS server that holds nothing and is built to be terminated: it configures itself from Git, no key is stored anywhere, and every number on the site traces to its source.</p>
+        <p class="card-meta">{{f:site_month}} a month</p>
       </a></li>
     </ul>
 

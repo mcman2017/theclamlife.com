@@ -3,7 +3,7 @@ title: Operators · {{t:name}}
 description: quantum-ready, a Kubernetes operator that grades a cluster&rsquo;s cryptography, written in {{vw:qr_days}} days by AI coding agents working under written rules. What was mine, what was theirs, and how mature it is.
 path: /operators/
 nav: Operators
-order: 5
+order: 6
 -->
 <header class="doc-head">
   <div class="wrap">
@@ -109,6 +109,20 @@ order: 5
       <p>It is an alpha. It has run on one cluster, Blue Sail&rsquo;s own, and it has had no user but me.</p>
       {{#if qr_public}}<p><a href="{{t:qr_repo}}" rel="noopener">The repository</a> is public under the Apache-2.0 license, with its plan and its rules file in it.</p>{{/if}}{{#unless qr_public}}<p>The repository is private today. Its plan and its rules file are in it, and I can walk through any part of it on a call.</p>{{/unless}}
 
+      <h2 id="next">Next: Amazon EKS, then AWS Marketplace</h2>
+      <p>One cluster is not enough to call an operator portable, and that cluster was mine. The next step is a managed one. On Amazon EKS the control plane belongs to AWS, so the install, the admission policies and the scans all have to hold on a cluster I do not run. After that comes a listing on AWS Marketplace, so that a team can install it from a catalog they already use.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Step</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><th>Run on Blue Sail&rsquo;s on-prem cluster, through {{f:qr_versions}} versions</th><td>Done, {{dm:2026-12}}</td></tr>
+            <tr><th>Install, scan and upgrade on Amazon EKS</th><td>{{#if qr_on_eks}}Done{{/if}}{{#unless qr_on_eks}}Next{{/unless}}</td></tr>
+            <tr><th>List on AWS Marketplace</th><td>{{#if qr_listed}}Done{{/if}}{{#unless qr_listed}}After that{{/unless}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The table above already names most of the distance. Marketplace serves a product&rsquo;s images from its own registry and scans each one, so the rows under &ldquo;Not built&rdquo;, signing, provenance and published images, are the work that comes first.{{#unless qr_on_eks}} None of it has started, and this page will say when each step is done.{{/unless}}</p>
+
       <h2 id="before">What came before it</h2>
       <p>quantum-ready is the third thing of this kind that I have built, and the first that I would put in front of an engineer. The difference between them is method.</p>
       <h3>qt-vault, {{dm:2026-01}}</h3>
@@ -139,6 +153,7 @@ order: 5
         <li><a href="#mine">Mine and theirs</a></li>
         <li><a href="#tests">Tested like a product</a></li>
         <li><a href="#maturity">How mature it is</a></li>
+        <li><a href="#next">Next: EKS and Marketplace</a></li>
         <li><a href="#before">What came before it</a></li>
       </ul>
     </aside>

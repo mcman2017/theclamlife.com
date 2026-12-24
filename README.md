@@ -16,7 +16,7 @@ No page contains a typed number. Each figure is a named entry in `facts.py` with
 
 ```
 The estate had {{f:servers}} servers.              ->  The estate had 2,000+ servers.
-{{Fw:years_wall_street}} were on Wall Street.      ->  Twelve were on Wall Street.
+{{Fw:years_wall_street}} years on Wall Street.    ->  Twelve years on Wall Street.
 ```
 
 `build.py` stops on a name it does not know and on a fact no page shows. `verify.py` then reads the built pages and fails if

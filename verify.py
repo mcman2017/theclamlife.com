@@ -46,7 +46,7 @@ TERM_OK = re.compile(
     r"t4g\.(nano|micro|small)|gp3|us-east-1|P-256|ML-KEM-768|ML-DSA-65|x86|L[47]|24x7|OAuth2|Web3|"
     r"H\.264|Db2|pgvector|[Dd]ay-2|Route\s?53|i18n|v[0-9]+|(github\.com/)?mcman2017(/[A-Za-z0-9._-]+)?)$")
 # Product names and versions that are two words long. Removed before the digit scan.
-TERM_PHRASE_OK = re.compile(r"\b(TLS 1\.[0-3]|Route 53|Apache-2\.0|OpenStack 16(, 17 and 18)?|Fortune 100)(?!\w|\.\d)")
+TERM_PHRASE_OK = re.compile(r"\b(TLS 1\.[0-3]|Route 53|Apache-2\.0|OpenStack 16(, 17 and 18)?|Fortune 100|Muse Glimmer 30B)(?!\w|\.\d)")
 # Spelled-out counts that are about the page itself, not claims. Add with care.
 PHRASE_OK = set()
 NUMBER_WORD = re.compile(
@@ -206,9 +206,6 @@ def expected_facts():
         "years_enterprise": (kyn[1] - ibm[0]) // 12,
         "years_total": (kyn[1] - fid[0] + 6) // 12,       # first role to now, to the nearest year
         "career_start_year": fid[0] // 12,
-        "certs_2026": sum(len(n) for _, n, y in R.CERTS if y == "2026"),
-        "certs_aws_2026": sum(len(n) for i, n, y in R.CERTS if y == "2026" and i.startswith("AWS")),
-        "certs_google_2026": sum(len(n) for i, n, y in R.CERTS if y == "2026" and i.startswith("Google")),
     }
     exp = dict((k, str(v)) for k, v in exp.items())
 
@@ -241,7 +238,7 @@ def resume_text():
 # Facts that must also appear, in these words, in the resume.
 IN_RESUME = {
     "hosted_firms": "50+ hosted client", "perl_lines": "800+ line", "control_m_jobs": "500+ production",
-    "fix_uptime_before": "from 70%", "fix_uptime_after": "to 99%", "hardening_years": "two-year",
+    "fix_uptime_before": "from 65%", "fix_uptime_after": "to 99%", "hardening_years": "two-year",
     "axoni_people": "under 100", "servers": "2,000+ Dell", "data_centers": "three data centers",
     "openstack_clusters": "20 OpenStack clusters", "ocp_months_before": "six months or more",
     "ocp_hours_after": "about an hour", "splunk_dashboards": "11 dashboards",
