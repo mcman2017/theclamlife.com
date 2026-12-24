@@ -41,9 +41,9 @@ REBUILD_DRILL_DATE = None
 BUDGET_ALERT_ON = True
 
 # Set at go-live.
-SITE_LIVE = False
-SITE_REPO_PUBLIC = False
-INFRA_REPO_PUBLIC = False
+SITE_LIVE = True
+SITE_REPO_PUBLIC = True
+INFRA_REPO_PUBLIC = True
 
 # Set when the owner makes quantum-ready public, and when the READMEs of the
 # public repositories have been brought up to date.
