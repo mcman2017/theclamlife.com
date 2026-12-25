@@ -10,7 +10,7 @@ order: 4
     <p class="eyebrow">Case study · AI serving</p>
     <h1>One GPU, {{fw:gateway_tenants}} tenants.</h1>
     <p class="lede">Everything on Blue Sail&rsquo;s platform that used a language model shared one GPU node, the way tenants on any enterprise platform share a scarce resource. On {{d:2026-09-08}} that arrangement failed, and the failure was in my design, not in the hardware. The gateway I built that week is the piece I would bring to any team that serves models to more than one caller.</p>
-    <p class="doc-meta">In production {{dm:2026-09}} to {{dm:2026-12}} · llm-gateway and the ask-amac guardrails · private repositories, shown on request</p>
+    <p class="doc-meta">Went into production in {{dm:2026-09}} · llm-gateway and the ask-amac guardrails · private repositories, shown on request</p>
   </div>
 </header>
 
@@ -109,7 +109,7 @@ order: 4
       <h2 id="limits">What it does not do</h2>
       <ul>
         <li><strong>No fairness between tenants in the same lane.</strong> An alert on a tenant that hogs the queue stands in for it. A token bucket for each tenant is the next feature.</li>
-        <li><strong>No continuous integration.</strong> The tests ran on my machine against a fake model server. Running in production through {{dm:2026-12}} was the real test, and that is not a substitute for a pipeline.</li>
+        <li><strong>No continuous integration.</strong> The tests ran on my machine against a fake model server. Running in production was the real test, and that is not a substitute for a pipeline.</li>
         <li><strong>A second backend that is only a stub.</strong> I should finish it or delete it.</li>
         <li><strong>No measured after-figure.</strong> The reload rate went onto an alert. The repositories do not hold a count from after the change, so I do not quote one.</li>
       </ul>
@@ -133,7 +133,7 @@ order: 4
       </ul>
 
       <h2 id="how">How it was built</h2>
-      <p>The gateway is {{f:gateway_lines}} lines of TypeScript, tests included, and its first version landed the afternoon after the incident. That pace is AI coding agents doing the typing. My part was the rest: I diagnosed the incident, chose the design and its busy contract, set the limits, reviewed and tested it, moved every caller across, and ran it in production through {{dm:2026-12}}.</p>
+      <p>The gateway is {{f:gateway_lines}} lines of TypeScript, tests included, and its first version landed the afternoon after the incident. That pace is AI coding agents doing the typing. My part was the rest: I diagnosed the incident, chose the design and its busy contract, set the limits, reviewed and tested it, moved every caller across, and ran it in production.</p>
       <p>I say which part was which because it matters. The same method, with stricter rules, produced <a href="/operators/">the operator</a>.</p>
 
       <h2 id="enterprise">Why it matters beyond one GPU</h2>

@@ -141,8 +141,7 @@ JOBS = [
         "note": (
             "AI-native company I founded and run alongside my full-time role "
             "at Kyndryl. Hybrid cloud from the start: a distributed Kubernetes "
-            "cluster on-prem through December 2026, integrated with AWS, Azure "
-            "and Google Cloud."
+            "cluster spanning on-prem to AWS, Azure and Google Cloud."
         ),
         "stack": "Kubernetes, Rook-Ceph, HashiCorp Vault, Keycloak, Flux, "
                  "Ansible Automation Platform, Splunk, Ollama, llama.cpp, "

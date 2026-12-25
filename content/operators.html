@@ -128,7 +128,7 @@ order: 6
       <h3>qt-vault, {{dm:2026-01}}</h3>
       <p>A secrets operator in the sealed-secret style: a command-line tool encrypts a Secret with hybrid post-quantum encryption, and a controller in the cluster decrypts it. I published the chart. Then, in {{dm:2026-06}}, its own network policy cut it off from the API server, and it sat in a crash loop for {{f:qtv_crash_days}} days before I noticed. Nothing depended on it, and nothing was watching it.</p>
       <h3>security-dashboard, {{dm:2026-07}}</h3>
-      <p>A plugin for Headlamp, the Kubernetes UI, with a small service behind it that runs Trivy scans as cluster jobs, keeps the history, and records which findings have been accepted as risks and why. It reaches its backend through the API server&rsquo;s own proxy, so there is no extra ingress and every request carries the user&rsquo;s cluster identity. It has {{f:sd_backend_tests}} backend tests, and it ran on the cluster through {{dm:2026-12}}.</p>
+      <p>A plugin for Headlamp, the Kubernetes UI, with a small service behind it that runs Trivy scans as cluster jobs, keeps the history, and records which findings have been accepted as risks and why. It reaches its backend through the API server&rsquo;s own proxy, so there is no extra ingress and every request carries the user&rsquo;s cluster identity. It has {{f:sd_backend_tests}} backend tests, and it ran on Blue Sail&rsquo;s cluster.</p>
       {{#if public_repos_ready}}<p>Both are public: <a href="{{t:sd_repo}}" rel="noopener">security-dashboard</a> and <a href="{{t:qtv_repo}}" rel="noopener">qt-vault</a>.</p>{{/if}}
       <p>Neither had a written plan, a rules file or a gate on live changes. The third had all of them, and it shows.</p>
 
