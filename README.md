@@ -27,6 +27,8 @@ The estate had {{f:servers}} servers.              ->  The estate had 2,000+ ser
 - a page uses inline script or style, or loads anything from another origin (the server's Content-Security-Policy would block it anyway);
 - a page, with its CSS, JavaScript and images, weighs more than the budget in `facts.py`;
 - text contrast in either theme falls below 4.5 to 1;
+- a box that scrolls sideways is not the positioning parent of what it holds, which would let a hidden label make a page wider than a phone screen;
+- a cell of a wide table does not carry the name of its column, which a phone shows beside it;
 - anything that looks like an account number, an IP address or an email address appears in the source or the output.
 
 The list of every fact, with its source, is published on the site under "How this site runs".
@@ -45,6 +47,14 @@ The list of every fact, with its source, is published on the site under "How thi
 | `tools/og.py` | Redraws the share image. Run by hand; it needs Chrome |
 
 `facts.py` has a few switches (`FLAGS`), such as whether a repository is public yet or whether the rebuild drill has been run. A page can show one sentence before and another after, so the site never claims something ahead of time.
+
+## Small screens
+
+No page is wider than the screen it is on. Three things keep that true:
+
+- The drawing on the home page is drawn twice, side by side and stacked, and the stylesheet shows the one that fits.
+- A table that needs more width than the screen has is shown as one card for each row: the row's heading, then each cell under the name of its column. `build.py` copies that name from the table's own headings into `data-th`, so the two cannot differ.
+- The diagrams and the menu scroll sideways inside their own boxes, and the page around them does not.
 
 ## How a change reaches the site
 

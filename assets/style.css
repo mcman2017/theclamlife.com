@@ -70,6 +70,11 @@ strong,b{font-weight:650}
 .eyebrow{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--text-2);margin:0 0 18px}
 .fact{font-variant-numeric:tabular-nums}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* A box that scrolls sideways is also the positioning parent of what it holds. Without this, a .vh label
+   inside a wide table is placed from the page instead: it sticks out past the right edge of a phone
+   screen, the page becomes as wide as the table, and the phone shows all of it at half size.
+   verify.py fails the build if a scrolling box is missing from this rule. */
+.tbl-wrap,.career-wrap,.dg-scroll,.top nav{position:relative}
 
 /* ------------------------------------------------------------- top bar */
 .top{position:sticky;top:0;z-index:20;background:var(--page);border-bottom:1px solid var(--border)}
@@ -83,6 +88,10 @@ strong,b{font-weight:650}
 .top nav a{white-space:nowrap;font-size:.89rem;color:var(--text-2);text-decoration:none;padding:6px 9px;border-radius:8px}
 .top nav a:hover{color:var(--text);background:var(--surface-2)}
 .top nav a[aria-current="page"]{color:var(--text);background:var(--surface-2);font-weight:600}
+/* on a narrow screen the menu scrolls sideways; app.js marks each side that hides more of it, and that side fades */
+.top nav.more-left,.top nav.more-right{--l:#000;--r:#000;mask-image:linear-gradient(90deg,var(--l),#000 40px,#000 calc(100% - 40px),var(--r))}
+.top nav.more-left{--l:transparent}
+.top nav.more-right{--r:transparent}
 .theme-btn{font:600 .8rem var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-2);border-radius:999px;padding:5px 12px;cursor:pointer}
 .theme-btn:hover{border-color:var(--text)}
 @media (min-width:940px){
@@ -110,6 +119,7 @@ strong,b{font-weight:650}
 .fig-label{font:600 12.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--text-2)}
 .fig-note{font:500 11.5px/1 var(--mono);fill:var(--text-2)}
 .fig-note.mid{text-anchor:middle}
+.fig-note.end{text-anchor:end}
 .cap{fill:var(--text)}
 .chassis,.region{fill:none;stroke:var(--border-2);stroke-width:1.2}
 .region{stroke-dasharray:5 5}
@@ -152,6 +162,17 @@ strong,b{font-weight:650}
 .scenes b{color:var(--text)}
 .js .scenes li{cursor:pointer}
 .scenes li.on{background:var(--surface-2);color:var(--text)}
+
+/* The figure is drawn twice. Scaled down to a phone, the labels of the wide drawing would be about
+   7 pixels tall. Below this width a second drawing takes its place: the same parts, stacked, at a
+   scale that keeps its labels readable. The scene rules above apply to both. */
+.story-narrow{display:none}
+@media (max-width:599px){
+  .story{padding:16px 14px 8px}
+  .story-wide{display:none}
+  .story-narrow{display:block;max-width:420px;margin-inline:auto}
+  .scenes li{grid-template-columns:minmax(0,1fr);gap:2px}
+}
 
 /* ------------------------------------------------------------- sections */
 .band{padding-block:clamp(36px,6vw,68px)}
@@ -206,7 +227,7 @@ strong,b{font-weight:650}
 .career-year{font:500 12px var(--mono);fill:var(--text-2)}
 .career-span text{font:650 13px var(--sans);fill:#fff}
 .career-span text.career-out{fill:var(--text)}
-.career-narrow .career-year{font-size:10px}
+.career-narrow .career-year{font-size:11.5px}
 .career-narrow .career-span text{font-size:12px}
 .era-wall-street rect{fill:var(--era-ws)}
 .era-enterprise rect{fill:var(--era-ent)}
@@ -235,6 +256,7 @@ strong,b{font-weight:650}
 .doc-head h1{font-size:clamp(2.05rem,4.6vw,3.1rem);max-width:20ch}
 .doc-head .lede{max-width:66ch}
 .doc-meta{font-size:.78rem;letter-spacing:.04em;color:var(--text-2);margin:18px 0 0}
+.doc-meta code{font-size:1em}
 .doc{padding-block:clamp(16px,3vw,32px) clamp(36px,6vw,64px)}
 .doc-grid{display:grid;gap:clamp(24px,4vw,56px)}
 @media (min-width:1020px){
@@ -291,6 +313,40 @@ tfoot td,tfoot th{border-top:1px solid var(--border-2);border-bottom:0;font-weig
 .envs td:nth-child(2){min-width:17em}
 .mark{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--live)}
 
+/* A table that needs more width than the screen has would have to scroll sideways, and a phone would hide
+   most of its columns. Below the width at which it fits, each row is a card instead: the row's heading,
+   then each cell under the name of its column. build.py copies that name from the table's own headings
+   into data-th. The two widest tables change at 939px and the others at 699px, so the same rules are
+   written twice: keep the two blocks alike. */
+.tbl-wrap.wide tbody td::before{content:attr(data-th);display:none;margin-bottom:2px;font:600 .7rem var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--text-2)}
+@media (max-width:939px){
+  .tbl-wrap:is(.envs,.stack-table){overflow:visible;background:none;border:0;border-radius:0}
+  .tbl-wrap:is(.envs,.stack-table) table{display:block;min-width:0;font-size:.95rem}
+  .tbl-wrap:is(.envs,.stack-table) thead{display:none}
+  .tbl-wrap:is(.envs,.stack-table) tbody{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .tbl-wrap:is(.envs,.stack-table) tr{display:block;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+  .tbl-wrap:is(.envs,.stack-table) tbody > tr > *{display:block;width:auto;min-width:0;padding:0;border:0;text-align:left;white-space:normal}
+  .tbl-wrap.stack-table tbody td{margin-top:10px}
+  .tbl-wrap.stack-table tbody td::before{display:block}
+
+  /* the matrix of environments: the employer, what ran there, then a chip for each environment that applies */
+  .tbl-wrap.envs tr{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
+  .tbl-wrap.envs tbody th,.tbl-wrap.envs tbody td:nth-child(2){flex:1 0 100%}
+  .tbl-wrap.envs tbody td.env{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border:1px solid var(--border-2);border-radius:999px;font:600 .72rem var(--mono);letter-spacing:.04em;text-transform:uppercase}
+  .tbl-wrap.envs tbody td.env::after{content:attr(data-th)}
+  .tbl-wrap.envs tbody td.env.no{display:none}
+}
+@media (max-width:699px){
+  .tbl-wrap.wide{overflow:visible;background:none;border:0;border-radius:0}
+  .tbl-wrap.wide table{display:block;min-width:0;font-size:.95rem}
+  .tbl-wrap.wide thead{display:none}
+  .tbl-wrap.wide tbody{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .tbl-wrap.wide tr{display:block;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+  .tbl-wrap.wide tbody > tr > *{display:block;width:auto;min-width:0;padding:0;border:0;text-align:left;white-space:normal}
+  .tbl-wrap.wide tbody td{margin-top:10px}
+  .tbl-wrap.wide tbody td::before{display:block}
+}
+
 /* incident timeline */
 .tl{list-style:none;margin:1.2em 0;padding:0;border-left:2px solid var(--border-2)}
 .tl li{position:relative;margin:0;padding:0 0 18px 22px}
@@ -329,7 +385,11 @@ tfoot td,tfoot th{border-top:1px solid var(--border-2);border-bottom:0;font-weig
 .dg-scroll{overflow-x:auto}
 .dg-scroll .dg{min-width:640px}
 /* below the drawing's minimum width it scrolls sideways; say so, since a cut-off box is easy to miss */
-@media (max-width:700px){.dg-scroll::after{content:"Scroll sideways to see the whole drawing.";display:block;position:sticky;left:0;margin:-.5em 0 1.2em;font:500 .74rem var(--mono);color:var(--text-2)}}
+@media (max-width:700px){
+  /* on a phone the drawing keeps the size it was drawn at, so its smallest labels stay readable */
+  .dg-scroll .dg{min-width:760px}
+  .dg-scroll::after{content:"Scroll sideways to see the whole drawing.";display:block;position:sticky;left:0;margin:-.5em 0 1.2em;font:500 .74rem var(--mono);color:var(--text-2)}
+}
 .dg text{font:500 13px var(--sans);fill:var(--text)}
 .dg .dg-small{font:500 11.5px var(--mono);fill:var(--text-2)}
 .dg .dg-head{font:650 14px var(--sans)}
@@ -362,7 +422,8 @@ figcaption{font-size:.88rem;color:var(--text-2);margin-top:8px}
   .case dl div{grid-template-columns:8.5em minmax(0,1fr)}
 }
 .stack-table td,.stack-table th{font-size:.9rem}
-.stack-table table{min-width:880px}
+/* six columns: where the screen is narrower than their headings on one line, the headings wrap */
+@media (max-width:1099px){.stack-table thead th{white-space:normal}}
 
 /* ------------------------------------------------- experience + resume */
 .job{padding:20px 0;border-top:1px solid var(--border)}
@@ -400,12 +461,22 @@ figcaption{font-size:.88rem;color:var(--text-2);margin-top:8px}
 /* numbers table on "How this site runs" */
 .facts-table td:first-child{font:500 .82rem var(--mono);white-space:nowrap}
 .facts-table td.num{font-weight:650}
+/* on a phone: the name and the figure on one line, the source under them */
+@media (max-width:699px){
+  .facts-table,.facts-table tbody{display:block}
+  .facts-table thead{display:none}
+  .facts-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 14px;border-bottom:1px solid var(--border)}
+  .facts-table tr:last-child{border-bottom:0}
+  .facts-table tbody td{display:block;padding:0;border:0}
+  .facts-table td:first-child{white-space:normal;overflow-wrap:anywhere}
+  .facts-table td:nth-child(3){grid-column:1 / -1;font-size:.88rem;color:var(--text-2)}
+}
 
 /* ---------------------------------------------------------------- footer */
 .foot{border-top:1px solid var(--border);padding-block:26px 44px;color:var(--text-2);font-size:.88rem}
 .foot p{margin:0 0 10px}
 .stamp{font-size:.78rem;line-height:1.7}
-.stamp code{background:none;padding:0;color:var(--text)}
+.stamp code{background:none;padding:0;color:var(--text);font-size:1em}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);margin-right:6px;animation:blink 2.6s ease-in-out infinite}
 .foot-links{display:flex;flex-wrap:wrap;gap:6px 20px}
 .foot-links a,.stamp a{font-weight:600}

@@ -313,6 +313,49 @@ def facts_table():
             '<tbody>\n{}\n</tbody></table></div>'.format("\n".join(rows)))
 
 
+# -------------------------------------------------- wide tables, for a phone
+
+# A wide table does not fit a phone. Below a breakpoint style.css shows each of
+# its rows as a block, one cell under another, and a cell then needs the name
+# of its column beside it. The stylesheet takes that name from data-th, which
+# is written here from the table's own headings so that the two cannot differ.
+WIDE_TABLE = re.compile(r'(<div class="tbl-wrap [^"]*">\s*<table\b[^>]*>)(.*?)(</table>)', re.S)
+WIDE_CLASSES = {"wide", "envs"}
+TABLE_ROW = re.compile(r"(<tr\b[^>]*>)(.*?)(</tr>)", re.S)
+TABLE_CELL = re.compile(r"<(th|td)\b([^>]*)>")
+
+
+def label_cells(page, where):
+    def table(m):
+        classes = set(re.search(r'class="([^"]*)"', m.group(1)).group(1).split())
+        if not classes & WIDE_CLASSES:
+            return m.group(0)
+        head = re.search(r"<thead>(.*?)</thead>", m.group(2), re.S)
+        body = re.search(r"<tbody>(.*?)</tbody>", m.group(2), re.S)
+        if not head or not body or "colspan" in m.group(2) or "rowspan" in m.group(2):
+            stop("{}: a wide table needs a thead, a tbody and no spanning cells".format(where))
+        names = [html.unescape(re.sub(r"<[^>]+>", "", h)).strip()
+                 for h in re.findall(r"<th\b[^>]*>(.*?)</th>", head.group(1), re.S)]
+
+        def row(r):
+            cells = TABLE_CELL.findall(r.group(2))
+            if len(cells) != len(names):
+                stop("{}: a row of a wide table has {} cells under {} headings".format(where, len(cells), len(names)))
+            column = iter(names)
+
+            def cell(c):
+                name = next(column)
+                if c.group(1) == "th" or "data-th=" in c.group(2):
+                    return c.group(0)
+                return '<td{} data-th="{}">'.format(c.group(2), esc(name))
+            return r.group(1) + TABLE_CELL.sub(cell, r.group(2)) + r.group(3)
+
+        labelled = TABLE_ROW.sub(row, body.group(1))
+        inner = m.group(2)[:body.start(1)] + labelled + m.group(2)[body.end(1):]
+        return m.group(1) + inner + m.group(3)
+    return WIDE_TABLE.sub(table, page)
+
+
 # ----------------------------------------------------------------- templates
 
 TOKEN = re.compile(r"\{\{([^{}]+)\}\}")
@@ -492,7 +535,7 @@ def main():
             "head_extra": '<meta name="robots" content="noindex">' if hidden else
                           '<link rel="canonical" href="{}{}">'.format(esc(origin), esc(meta["path"])),
         })
-        ctx["body"] = r.render(body, where)
+        ctx["body"] = label_cells(r.render(body, where), where)
         page = r.render(base, "templates/base.html")
         if "{{" in page or "}}" in page:
             stop("{}: a token was left unrendered".format(where))

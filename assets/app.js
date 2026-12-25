@@ -27,6 +27,23 @@
     });
   }
 
+  /* ---- the menu: on a narrow screen it scrolls sideways, so show the current page and fade the side that hides more */
+  var menu = document.querySelector(".top nav");
+  if (menu) {
+    var edges = function () {
+      var hidden = menu.scrollWidth - menu.clientWidth;
+      menu.classList.toggle("more-left", hidden > 1 && menu.scrollLeft > 1);
+      menu.classList.toggle("more-right", hidden > 1 && menu.scrollLeft < hidden - 1);
+    };
+    var here = menu.querySelector('[aria-current="page"]');
+    if (here && menu.scrollWidth > menu.clientWidth) {
+      menu.scrollLeft = Math.max(0, here.offsetLeft - (menu.clientWidth - here.offsetWidth) / 2);
+    }
+    menu.addEventListener("scroll", edges, { passive: true });
+    window.addEventListener("resize", edges);
+    edges();
+  }
+
   /* ---- the story figure on the home page: one scene per era, played once, then yours to step through */
   var story = document.querySelector(".story");
   if (story) {

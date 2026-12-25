@@ -17,8 +17,13 @@ What is checked
              ids, and no word from a private deny list kept out of this repository
   weight     each page with its CSS, JS and images stays under the budget
   theme      the two dark blocks in style.css match; text contrast is 4.5 or more
+  layout     every box that scrolls sideways is the positioning parent of what
+             it holds, so a hidden label cannot make a page wider than a phone;
+             every cell of a wide table carries the name of its column, which
+             a phone shows beside it
 """
 import gzip
+import html
 import os
 import re
 import sys
@@ -444,6 +449,81 @@ def check_theme():
     ok("theme", "dark blocks match; lowest text contrast {:.2f}".format(lowest))
 
 
+# -------------------------------------------------------------------- layout
+
+SCROLLS = re.compile(r"overflow(?:-x)?\s*:\s*(?:auto|scroll)")
+POSITIONED = re.compile(r"position\s*:\s*(?:relative|absolute|fixed|sticky)")
+
+
+def check_layout():
+    """A box that scrolls sideways must be the positioning parent of what it holds.
+
+    .vh hides a label from sight by positioning it absolutely, and such a label is
+    placed from its nearest positioned ancestor. If that is the page and not the
+    scrolling box, the box does not clip it: in a wide table the label lands past
+    the right edge of a phone screen, the page becomes as wide as the table, and
+    the phone shows the whole page at a fraction of its size."""
+    with open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8") as fh:
+        css = re.sub(r"/\*.*?\*/", "", fh.read(), flags=re.S)
+    scrolls, positioned = set(), set()
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        names = [" ".join(part.split()) for part in selectors.split(",") if part.strip()]
+        if SCROLLS.search(body):
+            scrolls.update(names)
+        if POSITIONED.search(body):
+            positioned.update(names)
+    for name in sorted(scrolls - positioned):
+        fail("layout", "style.css: '{}' scrolls sideways but is not a positioning parent; "
+                       "add it to the position:relative rule".format(name))
+    if not scrolls:
+        fail("layout", "style.css: found no box that scrolls sideways, so this check is not reading the file")
+    ok("layout", "{} boxes scroll sideways and each is the positioning parent of what it holds".format(len(scrolls)))
+
+
+WIDE_TABLE = re.compile(r'<div class="tbl-wrap ([^"]*)">\s*<table\b[^>]*>(.*?)</table>', re.S)
+
+
+def check_tables(files):
+    """A cell of a wide table must carry the name of its column.
+
+    A table that needs more width than a phone has is shown there as one card
+    for each row, with the column headings hidden. style.css then prints each
+    cell's data-th above it, so a cell without one, or with another column's,
+    would be shown with no label or the wrong one."""
+    tables = cells = 0
+    for rel in files:
+        if not rel.endswith(".html"):
+            continue
+        with open(os.path.join(DIST, rel), encoding="utf-8") as fh:
+            page = fh.read()
+        for m in WIDE_TABLE.finditer(page):
+            if not set(m.group(1).split()) & {"wide", "envs"}:
+                continue
+            tables += 1
+            head = re.search(r"<thead>(.*?)</thead>", m.group(2), re.S)
+            body = re.search(r"<tbody>(.*?)</tbody>", m.group(2), re.S)
+            if not head or not body:
+                fail("layout", "{}: a wide table has no thead or no tbody".format(rel))
+                continue
+            names = [html.unescape(re.sub(r"<[^>]+>", "", h)).strip()
+                     for h in re.findall(r"<th\b[^>]*>(.*?)</th>", head.group(1), re.S)]
+            for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", body.group(1), re.S):
+                found = re.findall(r"<(th|td)\b([^>]*)>", row)
+                if len(found) != len(names):
+                    fail("layout", "{}: a row of a wide table has {} cells under {} headings".format(rel, len(found), len(names)))
+                    continue
+                for name, (tag, attrs) in zip(names, found):
+                    if tag != "td":
+                        continue
+                    cells += 1
+                    label = re.search(r'data-th="([^"]*)"', attrs)
+                    if not label or html.unescape(label.group(1)) != name:
+                        fail("layout", "{}: a cell under '{}' in a wide table does not carry that name in data-th".format(rel, name))
+    if not tables:
+        fail("layout", "found no wide table in dist/, so this check is not reading the pages")
+    ok("layout", "{} wide tables: each of their {} cells carries the name of its column for a phone".format(tables, cells))
+
+
 # ------------------------------------------------------------------- privacy
 
 TEXT_EXT = (".html", ".css", ".js", ".json", ".txt", ".xml", ".svg", ".py", ".md", ".yml", ".yaml", ".toml", "")
@@ -521,6 +601,8 @@ def main():
     check_numbers(pages)
     check_weight(pages)
     check_theme()
+    check_layout()
+    check_tables(files)
     check_privacy()
     for line in notes:
         print("ok    " + line)
