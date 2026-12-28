@@ -182,11 +182,16 @@ def resume_html():
     out.extend(job_html(j) for j in R.JOBS)
     out.append('</section>')
     out.append('<section><h2>Education</h2>')
-    for what, when, note in R.EDUCATION:
-        out.append('<p class="edu"><b>{}</b>{}</p>'.format(
-            esc(what), ' <span class="yr">{}</span>'.format(esc(when)) if when else ""))
+    for school, degree, when, note in R.EDUCATION:
+        out.append('<p class="edu"><b>{}</b> · {}{}</p>'.format(
+            esc(school), esc(degree), ' <span class="yr">{}</span>'.format(esc(when)) if when else ""))
         if note:
             out.append('<p class="edu-note">{}</p>'.format(esc(note)))
+    out.append('</section>')
+    out.append('<section><h2>Published</h2>')
+    for title, kind, url in R.PUBLISHED:
+        out.append('<p class="edu"><b><a href="{}" rel="noopener">{}</a></b></p>'.format(esc(url), esc(title)))
+        out.append('<p class="edu-note">{}</p>'.format(esc(kind)))
     out.append('</section></div>')
     return "\n".join(out)
 

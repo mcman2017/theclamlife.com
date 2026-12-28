@@ -455,6 +455,7 @@ figcaption{font-size:.88rem;color:var(--text-2);margin-top:8px}
 .skills dd{margin:0;color:var(--text-2)}
 .resume .job:first-of-type{border-top:0;padding-top:4px}
 .edu{margin:0}
+.edu + .edu{margin-top:8px}
 .edu-note{margin:2px 0 12px;color:var(--text-2);font-size:.94rem}
 @media (max-width:600px){.skills{grid-template-columns:1fr}.skills dd{margin-bottom:8px}}
 

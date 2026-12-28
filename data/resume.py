@@ -302,10 +302,25 @@ JOBS = [
     },
 ]
 
+# (school, degree, dates, note). Dates are shown for Stevens only.
 EDUCATION = [
-    ("M.S. Computer Science, Stevens Institute of Technology",
-     "Dec 2006",
-     "GPA 3.75, Dean\u2019s Honor List, Upsilon Pi Epsilon. Teaching assistant: "
-     "data structures and algorithms (C++), Java, databases."),
-    ("B.A. English Literature, New York University", "", ""),
+    ("Stevens Institute of Technology", "Master of Science, Computer Science",
+     "Jan 2005 \u2013 Dec 2006",
+     "GPA 3.75, Dean\u2019s Honor List. Upsilon Pi Epsilon, Computer Honor "
+     "Society. Teaching assistant: data structures and algorithms (C++), "
+     "Java, databases."),
+    ("Lehman College", "Master of Education, Mathematics", "", ""),
+    ("Hunter College", "Master of Arts, English Literature", "", ""),
+    ("New York University",
+     "Bachelor of Arts, English Language and Literature, General", "", ""),
+    ("The Bronx High School of Science", "High School Diploma", "",
+     "Participated in the first robotics course."),
+]
+
+# (title, what it is, address)
+PUBLISHED = [
+    ("A Spendthrift\u2019s Sigh: Hamlet\u2019s Melancholy and Introverted Nature",
+     "Hunter College Master\u2019s Thesis",
+     "https://search.worldcat.org/title/spendthrifts-sigh-hamlets-melancholy-"
+     "and-introverted-nature/oclc/703719262"),
 ]
