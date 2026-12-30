@@ -22,7 +22,7 @@ The estate had {{f:servers}} servers.              ->  The estate had 2,000+ ser
 `build.py` stops on a name it does not know and on a fact no page shows. `verify.py` then reads the built pages and fails if
 
 - a number appears in prose that is not a listed fact;
-- a fact disagrees with what the checker works out for itself from the resume's dates, AWS's prices and the counts in `data/resume.py`;
+- a fact disagrees with what the checker works out for itself from the resume's dates and the counts in `data/resume.py`;
 - a link, an anchor or an asset does not resolve;
 - a page uses inline script or style, or loads anything from another origin (the server's Content-Security-Policy would block it anyway);
 - a page, with its CSS, JavaScript and images, weighs more than the budget in `facts.py`;

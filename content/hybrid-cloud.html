@@ -139,7 +139,7 @@ order: 2
             <tr><th>Event bus</th><td><span class="tag aws">AWS</span> Amazon MQ</td><td>A managed broker in a private subnet, read by a function through private endpoints. It was the most expensive piece by the hour.</td></tr>
             <tr><th>Speech cache</th><td><span class="tag aws">AWS</span> EFS</td><td>A file system that the server and the functions could both mount.</td></tr>
             <tr><th>Recovery seed and images</th><td><span class="tag aws">AWS</span> S3 and ECR</td><td>A database dump, the speech cache and the build, sent from on-prem. It is what an unplanned failover restores from.</td></tr>
-            <tr><th>The language model</th><td><span class="tag onprem">On-prem</span> GPU node</td><td>A GPU instance was priced at {{f:dr_gpu_week_low}} to {{f:dr_gpu_week_high}} a week. The model stayed on the GPU node it already ran on, and AWS reached it through a tunnel.</td></tr>
+            <tr><th>The language model</th><td><span class="tag onprem">On-prem</span> GPU node</td><td>A GPU instance would have cost far more than the rest of the site put together. The model stayed on the GPU node it already ran on, and AWS reached it through a tunnel.</td></tr>
             <tr><th>The primary site</th><td><span class="tag onprem">On-prem</span> Kubernetes</td><td>During a failover it was frozen, not removed. It was the way back.</td></tr>
           </tbody>
         </table>
@@ -242,18 +242,13 @@ order: 2
       <p>The build set a split I have used since. CloudFormation owns the long-lived things that should never drift: there, the network, its access rules, the file system and the budget. Terraform owns what follows code: images, functions, state machines, the server&rsquo;s start-up script, and anything meant to be short-lived, like the broker. It came to {{fw:dr_cfn_templates}} templates, {{fw:dr_tf_stacks}} Terraform stacks and {{fw:dr_tf_modules}} modules. <a href="/how-this-site-runs/">This site</a> is built on the same split.</p>
 
       <h3 id="cost">Cost was a design input</h3>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>State</th><th>Cost, approximately</th></tr></thead>
-          <tbody>
-            <tr><th>One server, no broker</th><td>{{f:dr_day_cost}} a day</td></tr>
-            <tr><th>Everything running, with the broker and its private endpoints</th><td>{{f:dr_full_day_cost}} a day, measured</td></tr>
-            <tr><th>Pilot light: the platform kept, no server</th><td>{{f:dr_pilot_day_cost}} a day</td></tr>
-            <tr><th>Torn down, keeping only the images, the seed and the bucket</th><td>{{f:dr_cold_month_cost}} a month</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>The bill had layers of control. The first was the explicit denies on the identity I deployed with. The second was a cost check of its own, every {{fw:dr_guard_hours}} hours: it failed hard on anything I had ruled out and stopped the server once it was past the expiry date in its tags. The third was a budget of {{f:dr_budget}} as the safety net. Every resource carried an expiry tag from the first apply.</p>
+      <p>Most of the cost optimization was deciding what ran, and when.</p>
+      <ul>
+        <li><strong>No server while it waited.</strong> The one server existed only between a failover and its failback.</li>
+        <li><strong>The broker was left running on purpose.</strong> It was the most expensive piece by the hour, and it took too long to start on demand, so I paid for it to be ready.</li>
+        <li><strong>Little to pay for afterwards.</strong> A full teardown kept the container images, the recovery seed and the bucket, and nothing else.</li>
+      </ul>
+      <p>The bill had layers of control. The first was the explicit denies on the identity I deployed with. The second was a cost check of its own, every {{fw:dr_guard_hours}} hours: it failed hard on anything I had ruled out and stopped the server once it was past the expiry date in its tags. The third was a budget as the safety net. Every resource carried an expiry tag from the first apply.</p>
       <p>What I did not buy mattered as much: no NAT gateway, no load balancer, no API gateway or CDN in the streaming path, no GPU instance and no managed database. Each of those is the right answer somewhere. None of them was the right answer for a site of this size.</p>
 
       <h2 id="rules">The rules I build by on AWS</h2>
@@ -263,7 +258,7 @@ order: 2
         <li><strong>No stored keys.</strong> Deploys prove who they are with OIDC and receive credentials that expire within the hour.</li>
         <li><strong>The rebuild is rehearsed, and the result is published.</strong> {{#if drill_done}}I terminated the server on {{t:drill_date}} and it was serving again in {{f:rebuild_minutes}} minutes.{{/if}}{{#unless drill_done}}The first timed drill is the next thing I will add to this page.{{/unless}}</li>
         <li><strong>The way back is built before the way out.</strong> A move goes ahead when its reverse has been run.</li>
-        <li><strong>The smallest thing goes first.</strong> This site runs on one small server for {{f:site_month}} a month, and proves the patterns before anything larger depends on them.</li>
+        <li><strong>The smallest thing goes first.</strong> This site runs on one small server, and proves the patterns before anything larger depends on them.</li>
       </ul>
 
       <h2 id="compare">What each side is good for</h2>
@@ -312,7 +307,6 @@ order: 2
         <div><dt>Page up, failover</dt><dd>{{f:dr_failover_window_s}} seconds</dd></div>
         <div><dt>Page up, failback</dt><dd>{{f:dr_failback_window_s}} seconds</dd></div>
         <div><dt>Model during it</dt><dd>On-prem GPU</dd></div>
-        <div><dt>Pilot light, a day</dt><dd>{{f:dr_pilot_day_cost}}</dd></div>
       </dl>
       <h2>On this page</h2>
       <ul class="toc">

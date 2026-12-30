@@ -15,7 +15,6 @@ Most of these repositories are private; the source says which file a
 figure was read from, so it can be shown on request.
 """
 import datetime as dt
-from decimal import Decimal as D
 
 # ------------------------------------------------------------------ inputs
 CAREER_START = dt.date(2007, 1, 1)       # first role, Fidessa
@@ -23,22 +22,9 @@ WALL_STREET_END = dt.date(2019, 4, 30)   # left Tradeweb
 IBM_START = dt.date(2019, 9, 16)         # IBM, then Kyndryl by spin-off
 AS_OF = dt.date(2026, 12, 24)            # date the figures were last checked
 
-# AWS prices for us-east-1, read from AWS price files on 21 December 2026.
-HOURS_PER_MONTH = D(730)
-IPV4_PER_HOUR = D("0.005")               # one public IPv4 address
-GP3_PER_GB_MONTH = D("0.08")
-DISK_GB = D(10)
-S3_AND_PARAMETERS = D("0.00")            # a few megabytes and a few requests: under one cent
-INSTANCE_PER_HOUR_AFTER_TRIAL = D("0.0168")   # t4g.small on demand
-AWS_CREDIT = D("16.83")
-
 # Set by hand after the rebuild drill has been run. None until then.
 REBUILD_DRILL_MINUTES = None
 REBUILD_DRILL_DATE = None
-
-# Set when the budget in the bootstrap stack has an address to write to.
-# On since 22 December 2026: the stack's budget has its two alerts.
-BUDGET_ALERT_ON = True
 
 # Set at go-live.
 SITE_LIVE = True
@@ -67,20 +53,9 @@ def nearest_years(start, end):
     return (months + 6) // 12
 
 
-def money(d):
-    return "${:,.2f}".format(d)
-
-
 YEARS_TOTAL = nearest_years(CAREER_START, AS_OF)
 YEARS_WALL_STREET = whole_years(CAREER_START, WALL_STREET_END)
 YEARS_ENTERPRISE = whole_years(IBM_START, AS_OF)
-
-IPV4_MONTH = (IPV4_PER_HOUR * HOURS_PER_MONTH).quantize(D("0.01"))
-DISK_MONTH = (GP3_PER_GB_MONTH * DISK_GB).quantize(D("0.01"))
-SITE_MONTH = IPV4_MONTH + DISK_MONTH + S3_AND_PARAMETERS
-INSTANCE_MONTH_AFTER_TRIAL = (INSTANCE_PER_HOUR_AFTER_TRIAL * HOURS_PER_MONTH).quantize(D("0.01"))
-SITE_MONTH_AFTER_TRIAL = SITE_MONTH + INSTANCE_MONTH_AFTER_TRIAL
-CREDIT_MONTHS = (AWS_CREDIT / SITE_MONTH).quantize(D("0.1"))
 
 FACTS = {
     # ---- career
@@ -321,12 +296,7 @@ FACTS = {
     "dr_mq_window_hours": ("48", "hours the Amazon MQ broker was budgeted to exist; the DR site's README"),
     "dr_redelivered": ("66", "times one bad message had been redelivered when it was found; the DR site's README"),
     "dr_db_mb": ("8.7", "size of the site's database, in MB; the DR site's README"),
-    "dr_budget": ("$20", "budget set as the safety net for the DR site; the DR site's README"),
-    "dr_day_cost": ("$0.60", "cost a day with one server and no message broker, approximately; the DR site's README"),
-    "dr_full_day_cost": ("$2.26", "measured cost a day with the message broker and its private endpoints running, 5 September 2026; the DR site's README"),
     "dr_guard_hours": ("6", "interval, in hours, of the DR site's own cost check; the DR site's README"),
-    "dr_gpu_week_low": ("$135", "a GPU instance for a week, lower bound; the DR site's README"),
-    "dr_gpu_week_high": ("$170", "a GPU instance for a week, upper bound; the DR site's README"),
     "dr_build_minutes": ("4.5", "minutes for the rebuilt server to configure itself from code, approximately; the DR site's README"),
     "dr_failover_minutes": ("6", "minutes for the whole failover to AWS with the server built from code, approximately, measured live on 6 September 2026; the DR site's commit history"),
     "dr_failover_window_s": ("35", "seconds visitors saw the maintenance page during the failover to AWS, measured live on 6 September 2026; the DR site's commit history"),
@@ -336,29 +306,15 @@ FACTS = {
     "dr_worker_uploads": ("40", "uploads of the Worker, each a change of mode, between 6 and 9 September 2026; the Worker's version history at Cloudflare, read 22 December 2026"),
     "dr_switch_days": ("4", "days over which those uploads were made, 6 to 9 September 2026; the Worker's version history at Cloudflare"),
     "dr_seed_max_hours": ("48", "age, in hours, beyond which the restore refuses a recovery seed unless overridden; the DR site's README"),
-    "dr_pilot_day_cost": ("$1.60", "cost a day with the platform kept on AWS and no server running, approximately; the DR site's README"),
-    "dr_cold_month_cost": ("$0.35", "cost a month of what was kept between full teardowns, approximately; the DR site's README"),
     "dr_tests": ("976", "tests in the DR site's automation at its last commit, 12 September 2026; the DR site's commit history"),
     "dr_tests_failing": ("19", "of those tests failing at the last commit, all in the console's command-line and simulator tests; the DR site's commit history"),
 
     # ---- this site
     "cf_reroute_min": ("85", "seconds for Cloudflare to re-route a proxied record, lower bound, measured 5 September 2026; the DR site's README"),
     "cf_reroute_max": ("120", "seconds for Cloudflare to re-route a proxied record, upper bound, measured 5 September 2026; the DR site's README"),
-    "site_month": (money(SITE_MONTH), "address + disk + storage for a month of 730 hours, computed in facts.py"),
-    "site_ipv4_month": (money(IPV4_MONTH), "0.005 an hour for 730 hours"),
-    "site_disk_month": (money(DISK_MONTH), "10 GB of gp3 at 0.08 a GB-month"),
-    "site_storage_month": (money(S3_AND_PARAMETERS), "S3 for a few megabytes of releases comes to less than one cent; Parameter Store is free at this size"),
-    "site_month_after_trial": (money(SITE_MONTH_AFTER_TRIAL), "address + disk + storage, plus t4g.small on demand, for a month of 730 hours"),
-    "site_instance_month": (money(INSTANCE_MONTH_AFTER_TRIAL), "0.0168 an hour for 730 hours"),
-    "site_instance_trial": ("$0.00", "t4g.small inside the free trial hours"),
-    "site_disk_gb": ("10", "root volume"),
-    "budget_alert": ("$10", "monthly budget for the whole account; aws-infra bootstrap/bootstrap.yaml"),
     "rebuild_expected_minutes": ("10", "my estimate for an unplanned replacement until the drill measures it: notice the failure, start, configure"),
     "host_max_days": ("7", "age in days at which the group replaces a server; aws-infra terraform/compute.tf"),
     "converge_minutes": ("30", "how often the server checks the infrastructure repository for changes; aws-infra ansible/roles/converge"),
-    "aws_credit": (money(AWS_CREDIT), "promotional credit on the account"),
-    "credit_months": (str(CREDIT_MONTHS), "credit divided by the monthly cost"),
-    "trial_hours": ("750", "free t4g.small hours a month until 31 December 2027; AWS T4g page"),
     "page_budget_kb": ("100", "page weight budget enforced by verify.py"),
 }
 
@@ -368,15 +324,11 @@ RESUME_ONLY = {"perl_lines", "control_m_jobs"}
 if REBUILD_DRILL_MINUTES is not None:
     FACTS["rebuild_minutes"] = (str(REBUILD_DRILL_MINUTES), "measured in the rebuild drill")
 
-if BUDGET_ALERT_ON:
-    FACTS["budget_alert_percent"] = ("80", "share of the monthly budget at which the alert mail is sent; aws-infra bootstrap/bootstrap.yaml")
-
 FLAGS = {
     "site_live": SITE_LIVE,
     "site_repo_public": SITE_REPO_PUBLIC,
     "infra_repo_public": INFRA_REPO_PUBLIC,
     "drill_done": REBUILD_DRILL_MINUTES is not None,
-    "budget_alert_on": BUDGET_ALERT_ON,
     "qr_public": QUANTUM_READY_PUBLIC,
     "public_repos_ready": PUBLIC_REPOS_READY,
     "qr_on_eks": QR_ON_EKS,

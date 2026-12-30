@@ -9,7 +9,7 @@ What is checked
   structure  every page parses, tags balance, one h1, a title, a description
   links      every internal link, asset and #anchor resolves
   numbers    every figure shown matches facts.py, and facts.py matches values
-             re-derived here from the resume's dates, AWS prices and counts;
+             re-derived here from the resume's dates and counts;
              a number in prose that is not a listed fact fails the build
   policy     no inline script or style and nothing loaded from another origin,
              which is what the server's Content-Security-Policy enforces
@@ -27,7 +27,6 @@ import html
 import os
 import re
 import sys
-from decimal import Decimal as D
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -214,21 +213,6 @@ def expected_facts():
     }
     exp = dict((k, str(v)) for k, v in exp.items())
 
-    # AWS prices, typed a second time on purpose (us-east-1, on demand).
-    ipv4 = (D("0.005") * 730).quantize(D("0.01"))
-    disk = (D("0.08") * 10).quantize(D("0.01"))
-    month = ipv4 + disk
-    inst = (D("0.0168") * 730).quantize(D("0.01"))
-    credit = D("16.83")
-    exp.update({
-        "site_ipv4_month": "${}".format(ipv4), "site_disk_month": "${}".format(disk),
-        "site_storage_month": "$0.00", "site_month": "${}".format(month),
-        "site_instance_month": "${}".format(inst),
-        "site_month_after_trial": "${}".format(month + inst),
-        "aws_credit": "${}".format(credit),
-        "credit_months": str((credit / month).quantize(D("0.1"))),
-        "site_disk_gb": "10",
-    })
     return exp
 
 

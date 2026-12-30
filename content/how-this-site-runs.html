@@ -1,6 +1,6 @@
 <!--
 title: How this site runs · {{t:name}}
-description: One small AWS server behind Cloudflare, rebuilt from Git with no stored keys, no SSH and no manual steps. The architecture, the cost to the cent, and every number on the site with its source.
+description: One small AWS server behind Cloudflare, rebuilt from Git with no stored keys, no SSH and no manual steps. The architecture, how a change is deployed, and every number on the site with its source.
 path: /how-this-site-runs/
 nav: How this runs
 order: 8
@@ -104,32 +104,18 @@ order: 8
       <p>That build set the split I use here. CloudFormation owns the long-lived things that should never drift: there, the network and the budget; here, the trust with GitHub, the roles, the buckets and the budget. Terraform owns what follows code. It also taught me what not to buy for a small site: a NAT gateway, a load balancer, a managed database for a few megabytes of data.</p>
       <p>And it gave me a number I reused. A change to a proxied DNS record at Cloudflare took between {{f:cf_reroute_min}} and {{f:cf_reroute_max}} seconds to take effect, not the minute I had planned for. The go-live for this site allows for it.</p>
 
-      <h2 id="cost">What it costs</h2>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Item</th><th class="num">A month</th><th>Note</th></tr></thead>
-          <tbody>
-            <tr><th>Public IPv4 address</th><td class="num">{{f:site_ipv4_month}}</td><td>The largest line. AWS charges for every public IPv4 address.</td></tr>
-            <tr><th>Disk</th><td class="num">{{f:site_disk_month}}</td><td>{{f:site_disk_gb}} GB, encrypted</td></tr>
-            <tr><th>Storage and parameters</th><td class="num">{{f:site_storage_month}}</td><td>A few megabytes of releases come to less than a cent</td></tr>
-            <tr><th>The server</th><td class="num">{{f:site_instance_trial}}</td><td>AWS gives {{f:trial_hours}} free hours a month of this instance size until {{d:2027-12-31}}; after that, {{f:site_instance_month}}</td></tr>
-          </tbody>
-          <tfoot><tr><th>Total</th><td class="num">{{f:site_month}}</td><td>{{f:site_month_after_trial}} once the free hours end</td></tr></tfoot>
-        </table>
-      </div>
-      <p>I asked for the smallest instance AWS sells and then priced it. The smallest was not the cheapest: while the free hours last, a larger size costs nothing. {{#if budget_alert_on}}The account has a budget of {{f:budget_alert}} a month and mails me when spending passes {{f:budget_alert_percent}}% of it. {{/if}}{{#unless budget_alert_on}}The account has a budget of {{f:budget_alert}} a month. {{/unless}}The {{f:aws_credit}} credit on the account covers about the first {{f:credit_months}} months.</p>
-
       <h2 id="without">What it deliberately does not have</h2>
+      <p>I left out what this site does not need, which keeps costs down and leaves less to patch and secure.</p>
       <ul>
         <li><strong>Kubernetes.</strong> I run it for clients, and I ran it on-prem at Blue Sail. One static site does not need a scheduler, and every moving part is something to patch and back up.</li>
-        <li><strong>A database, a load balancer or a NAT gateway.</strong> Each would cost more than everything else here combined.</li>
+        <li><strong>A database, a load balancer or a NAT gateway.</strong> Static pages from one server need none of them.</li>
         <li><strong>SSH.</strong> There is no key pair and no open port for it. When I need a shell, AWS Systems Manager gives me one, and the account&rsquo;s audit trail records who opened it and when.</li>
         <li><strong>Trackers, cookies or third-party requests.</strong> The page you are reading loaded from one origin. Your choice of light or dark theme is kept in your browser and nowhere else.</li>
       </ul>
       <p>Why a server at all, when S3 and a CDN would serve these files for less? Because the next things I put on AWS need one, and I wanted the patterns proven on something small first: a host that can be thrown away, configuration that is pulled and never pushed, deploys without stored credentials, and a rebuild that has been timed.</p>
 
       <h2 id="numbers">Every number on this site</h2>
-      <p>Pages do not contain typed numbers. Each figure is a named entry in one file, the build inserts it, and the checker fails the build if a page shows a value that is not in the file, or if the file disagrees with what the checker works out for itself from the resume&rsquo;s dates and AWS&rsquo;s prices. Hover over any figure on the site to see its source. This is the whole list.</p>
+      <p>Pages do not contain typed numbers. Each figure is a named entry in one file, the build inserts it, and the checker fails the build if a page shows a value that is not in the file, or if the file disagrees with what the checker works out for itself from the resume&rsquo;s dates. Hover over any figure on the site to see its source. This is the whole list.</p>
 {{facts_table}}
 
     </div>
@@ -138,7 +124,6 @@ order: 8
       <dl class="glance">
         <div><dt>Compute</dt><dd>One <code>t4g.small</code></dd></div>
         <div><dt>Region</dt><dd><code>us-east-1</code></dd></div>
-        <div><dt>Monthly cost</dt><dd>{{f:site_month}}</dd></div>
         <div><dt>Way in</dt><dd><code>443</code> from Cloudflare</dd></div>
         <div><dt>Stored AWS keys</dt><dd>None</dd></div>
         <div><dt>This build</dt><dd><code>{{sha_short}}</code></dd></div>
@@ -152,7 +137,6 @@ order: 8
         <li><a href="#keys">No keys anywhere</a></li>
         <li><a href="#rebuild">When the server dies</a></li>
         <li><a href="#dr-first">The DR site came first</a></li>
-        <li><a href="#cost">What it costs</a></li>
         <li><a href="#without">What it does not have</a></li>
         <li><a href="#numbers">Every number</a></li>
       </ul>
