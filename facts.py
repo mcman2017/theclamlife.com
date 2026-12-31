@@ -28,7 +28,6 @@ REBUILD_DRILL_DATE = None
 
 # Set at go-live.
 SITE_LIVE = True
-SITE_REPO_PUBLIC = True
 INFRA_REPO_PUBLIC = True
 
 # Set when the owner makes quantum-ready public, and when the READMEs of the
@@ -326,7 +325,6 @@ if REBUILD_DRILL_MINUTES is not None:
 
 FLAGS = {
     "site_live": SITE_LIVE,
-    "site_repo_public": SITE_REPO_PUBLIC,
     "infra_repo_public": INFRA_REPO_PUBLIC,
     "drill_done": REBUILD_DRILL_MINUTES is not None,
     "qr_public": QUANTUM_READY_PUBLIC,
@@ -343,7 +341,6 @@ TEXT = {
     "origin": "https://theclamlife.com",
     "linkedin": "https://www.linkedin.com/in/anthony-mcaniff/",
     "github": "https://github.com/mcman2017",
-    "site_repo": "https://github.com/mcman2017/theclamlife.com",
     "infra_repo": "https://github.com/mcman2017/aws-infra",
     "qr_repo": "https://github.com/mcman2017/quantum-ready",
     "sd_repo": "https://github.com/mcman2017/security-dashboard",
