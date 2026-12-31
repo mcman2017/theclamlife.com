@@ -107,11 +107,10 @@ JOBS = [
         "dates": "Nov 2021 \u2013 Present",
         "note": "IBM\u2019s managed infrastructure services business until the "
                 "November 2021 spin-off. Hybrid cloud for regulated clients: "
-                "Red Hat OpenStack (legacy OpenStack 16 included), OpenShift, "
-                "and Kubernetes with operators written in Go.",
+                "Red Hat OpenStack (legacy OpenStack 16 included), OpenShift "
+                "and Kubernetes.",
         "stack": "Red Hat OpenStack, OpenShift, Kubernetes, Ceph, VMware, "
-                 "Ansible, Terraform, Helm, Argo CD, Dell iDRAC, Go operators, "
-                 "AWS",
+                 "Ansible, Terraform, Helm, Argo CD, Dell iDRAC, AWS",
         "bullets": [
             "Automated firmware updates with Ansible and Dell iDRAC across "
             "2,000+ Dell PowerEdge servers, 20 OpenStack clusters and three "
@@ -146,7 +145,7 @@ JOBS = [
         "stack": "Kubernetes, Rook-Ceph, HashiCorp Vault, Keycloak, Flux, "
                  "Ansible Automation Platform, Splunk, Ollama, llama.cpp, "
                  "Qdrant, AWS, Azure, Google Cloud, Cloudflare, TypeScript and "
-                 "Go through AI coding agents",
+                 "operators written in Go through AI coding agents",
         "bullets": [
             "Built a pilot-light disaster-recovery site on AWS for a live "
             "site, its language model still served on-prem, and demonstrated "
